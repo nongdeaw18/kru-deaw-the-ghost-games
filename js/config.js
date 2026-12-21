@@ -1,6 +1,6 @@
 export const ADMIN_PIN = '12345';
 
-const SETTINGS_KEY = 'phantom_lens_settings_v2';
+const SETTINGS_KEY = 'phantom_lens_settings_v3';
 const FIREBASE_KEY = 'phantom_lens_firebase_v1';
 const SCORES_KEY = 'kru_deaw_ghost_scores_v1';
 const DB_NAME = 'phantom_lens_media_db';
@@ -56,7 +56,7 @@ export const DEFAULT_SETTINGS = {
   },
   lungeChance: 45, // percentage 0-100
   maxLungeScale: 1.8, // 1.2 - 2.4
-  darkThreshold: 40, // 0-255 strict low-light threshold
+  darkThreshold: 25, // 0-255 strict darkness threshold
   idleMotion: 'pulse', // 'pulse' | 'float' | 'flicker'
   multiplayer: {
     targetGhostCount: 4,

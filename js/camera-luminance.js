@@ -76,6 +76,7 @@ export class CameraLuminance {
     const cells = [];
     let darkestIndex = 0;
     let minLum = 255;
+    let maxLum = 0;
     let totalLum = 0;
 
     for (let row = 0; row < 3; row++) {
@@ -103,6 +104,9 @@ export class CameraLuminance {
           minLum = avg;
           darkestIndex = index;
         }
+        if (avg > maxLum) {
+          maxLum = avg;
+        }
       }
     }
 
@@ -112,6 +116,7 @@ export class CameraLuminance {
       darkestCol: darkestIndex % 3,
       darkestRow: Math.floor(darkestIndex / 3),
       minLum,
+      maxLum,
       avgLum: totalLum / 9,
     };
   }

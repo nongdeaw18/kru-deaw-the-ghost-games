@@ -23,6 +23,8 @@ class PhantomLensApp {
     this.lastAnalysis = null;
     this.soloGhostDistMeters = 5;
     this.soloSpawnedAt = 0;
+    this.gameStartedAt = 0;
+    this.darkDwellMs = 0;
 
     // Multiplayer state
     this.roomData = null;
@@ -148,6 +150,8 @@ class PhantomLensApp {
   startSoloMode() {
     this.soloScore = 0;
     this.soloSpawnedAt = 0;
+    this.gameStartedAt = Date.now();
+    this.darkDwellMs = 0;
     this.ghostEngine.hide(true);
     sensorManager.startLightSensor();
     const board = loadLocalScoreBoard();
@@ -205,23 +209,36 @@ class PhantomLensApp {
       return;
     }
 
-    const thresh = this.settings.darkThreshold || 40;
-    const cameraDark = analysis.minLum <= thresh && analysis.avgLum <= thresh * 2.1;
+    const thresh = this.settings.darkThreshold || 25;
+    const cameraDark =
+      analysis.minLum <= thresh &&
+      analysis.avgLum <= thresh * 1.4 &&
+      analysis.maxLum <= thresh * 2.2;
     const sensorDark =
       !sensorManager.hasLightSensor ||
       sensorManager.lux === null ||
-      sensorManager.lux <= 25;
+      sensorManager.lux <= 15;
     const isDarkEnough = cameraDark && sensorDark;
 
     if (!isDarkEnough) {
+      this.darkDwellMs = 0;
       const luxHint =
         sensorManager.hasLightSensor && sensorManager.lux !== null
-          ? ` (เซนเซอร์วัดแสง: ${Math.round(sensorManager.lux)} lux)`
+          ? ` | เซนเซอร์: ${Math.round(sensorManager.lux)} lux`
           : '';
-      warnEl.textContent = `มีแสงสว่างมากเกินไป${luxHint} — ต้องอยู่ในที่มืดถึงจะเห็นผี`;
+      warnEl.textContent = `สว่างเกินไป (แสง ${Math.round(analysis.avgLum)}${luxHint}) — ต้องปิดไฟหรืออยู่ในที่มืด`;
       warnEl.classList.remove('hidden');
       lockRing.classList.remove('locked');
       this.soloSpawnedAt = 0;
+      this.ghostEngine.hide(true);
+      return;
+    }
+
+    // Never show ghost immediately on game start; require 1.5s warmup + 0.9s continuous darkness
+    this.darkDwellMs += dt;
+    if (Date.now() - this.gameStartedAt < 1500 || this.darkDwellMs < 900) {
+      warnEl.textContent = 'ตรวจพบความมืด... กำลังจับคลื่นวิญญาณ';
+      warnEl.classList.remove('hidden');
       this.ghostEngine.hide(true);
       return;
     }
@@ -610,6 +627,8 @@ class PhantomLensApp {
 
   // ==================== HUNTER HUD & BLIND ZONE ====================
   _setupHunterHUD(room) {
+    this.gameStartedAt = Date.now();
+    this.darkDwellMs = 0;
     this.ghostEngine.hide(true);
     sensorManager.startLightSensor();
     document.getElementById('hud-mode-badge').textContent = 'ผู้ล่า';
