@@ -57,6 +57,7 @@ export const DEFAULT_SETTINGS = {
   lungeChance: 45, // percentage 0-100
   maxLungeScale: 1.8, // 1.2 - 2.4
   darkThreshold: 25, // 0-255 strict darkness threshold
+  spawnDelayMinutes: 0, // minutes after game start before ghost can appear (0 = 1.5s warmup)
   idleMotion: 'pulse', // 'pulse' | 'float' | 'flicker'
   multiplayer: {
     targetGhostCount: 4,

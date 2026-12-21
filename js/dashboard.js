@@ -200,6 +200,13 @@ export class DashboardController {
       this._persistSettings();
     });
 
+    const delayEl = document.getElementById('range-spawn-delay-min');
+    delayEl.addEventListener('input', () => {
+      this.settings.spawnDelayMinutes = Number(delayEl.value);
+      document.getElementById('val-spawn-delay-min').textContent = `${delayEl.value} นาที`;
+      this._persistSettings();
+    });
+
     const motionEl = document.getElementById('select-idle-motion');
     motionEl.addEventListener('change', () => {
       this.settings.idleMotion = motionEl.value;
@@ -275,6 +282,9 @@ export class DashboardController {
 
     document.getElementById('range-dark-threshold').value = this.settings.darkThreshold;
     document.getElementById('val-dark-threshold').textContent = this.settings.darkThreshold;
+    const delayMin = this.settings.spawnDelayMinutes ?? 0;
+    document.getElementById('range-spawn-delay-min').value = delayMin;
+    document.getElementById('val-spawn-delay-min').textContent = `${delayMin} นาที`;
     document.getElementById('select-idle-motion').value = this.settings.idleMotion || 'pulse';
 
     document.getElementById('input-target-ghosts').value = this.settings.multiplayer.targetGhostCount;

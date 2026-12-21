@@ -234,10 +234,18 @@ class PhantomLensApp {
       return;
     }
 
-    // Never show ghost immediately on game start; require 1.5s warmup + 0.9s continuous darkness
+    // Enforce configured spawn delay (in minutes) + 0.9s continuous darkness
     this.darkDwellMs += dt;
-    if (Date.now() - this.gameStartedAt < 1500 || this.darkDwellMs < 900) {
-      warnEl.textContent = 'ตรวจพบความมืด... กำลังจับคลื่นวิญญาณ';
+    const requiredDelayMs = Math.max(1500, (this.settings.spawnDelayMinutes || 0) * 60 * 1000);
+    const elapsedSinceStart = Date.now() - this.gameStartedAt;
+    if (elapsedSinceStart < requiredDelayMs || this.darkDwellMs < 900) {
+      const remainSec = Math.max(1, Math.ceil((requiredDelayMs - elapsedSinceStart) / 1000));
+      const mm = String(Math.floor(remainSec / 60)).padStart(2, '0');
+      const ss = String(remainSec % 60).padStart(2, '0');
+      warnEl.textContent =
+        elapsedSinceStart < requiredDelayMs && requiredDelayMs > 1500
+          ? `ตรวจพบความมืด... รอผีปรากฏตัวในอีก ${mm}:${ss}`
+          : 'ตรวจพบความมืด... กำลังจับคลื่นวิญญาณ';
       warnEl.classList.remove('hidden');
       this.ghostEngine.hide(true);
       return;
