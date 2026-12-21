@@ -477,7 +477,8 @@ button {
   animation: shadowPulse 2.4s ease-in-out infinite;
 }
 
-.ghost-shadow-img {
+.ghost-shadow-img,
+.ghost-clip-video {
   position: absolute;
   width: 100%;
   height: 100%;

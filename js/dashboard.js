@@ -157,6 +157,8 @@ export class DashboardController {
     const dirSel = document.getElementById('select-ghost-lunge-dir');
     const shadowIdxSel = document.getElementById('select-ghost-shadow-idx');
     const eyesIdxSel = document.getElementById('select-ghost-eyes-idx');
+    const ghostMediaInput = document.getElementById('upload-ghost-media');
+    const clearGhostMediaBtn = document.getElementById('btn-clear-ghost-media');
 
     const getSelectedProfile = () => {
       const list = this.settings.ghostProfiles || [];
@@ -232,6 +234,32 @@ export class DashboardController {
       if (!p) return;
       p.eyesIndex = Number(eyesIdxSel.value);
       this._persistSettings();
+    });
+
+    ghostMediaInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      const p = getSelectedProfile();
+      if (!file || !p) return;
+      const kind = file.type.startsWith('video/') ? 'video' : 'image';
+      await saveMediaItem(`ghost_media_${p.id}`, {
+        kind,
+        name: file.name,
+        mime: file.type,
+        blob: file,
+      });
+      await this.ghostEngine.invalidateProfileCache(p.id);
+      await this._syncSelectedGhostMediaUI(p.id);
+      this.showToast(`อัปโหลด${kind === 'video' ? 'คลิปวิดีโอ' : 'รูป/GIF'} สำหรับ "${p.name}" แล้ว`);
+      ghostMediaInput.value = '';
+    });
+
+    clearGhostMediaBtn.addEventListener('click', async () => {
+      const p = getSelectedProfile();
+      if (!p) return;
+      await saveMediaItem(`ghost_media_${p.id}`, null);
+      await this.ghostEngine.invalidateProfileCache(p.id);
+      await this._syncSelectedGhostMediaUI(p.id);
+      this.showToast(`ล้างสื่อของ "${p.name}" แล้ว`);
     });
 
     const volKeys = ['whisper', 'laugh', 'static', 'sfx'];
@@ -454,6 +482,41 @@ export class DashboardController {
       eyesSel.appendChild(opt);
     });
     eyesSel.value = String(p.eyesIndex ?? -1);
+    this._syncSelectedGhostMediaUI(p.id);
+  }
+
+  async _syncSelectedGhostMediaUI(profileId) {
+    const statusEl = document.getElementById('status-ghost-media');
+    const stripEl = document.getElementById('preview-ghost-media');
+    stripEl.innerHTML = '';
+
+    const item = await loadMediaItem(`ghost_media_${profileId}`);
+    if (!item || !item.blob) {
+      statusEl.textContent = 'ใช้ค่าเริ่มต้น';
+      return;
+    }
+
+    const url = URL.createObjectURL(item.blob);
+    statusEl.textContent = `${item.kind === 'video' ? 'วิดีโอ' : 'รูป/GIF'}: ${item.name}`;
+
+    if (item.kind === 'video') {
+      const v = document.createElement('video');
+      v.src = url;
+      v.autoplay = true;
+      v.loop = true;
+      v.muted = true;
+      v.playsInline = true;
+      v.style.width = '52px';
+      v.style.height = '52px';
+      v.style.objectFit = 'contain';
+      v.style.background = '#18181b';
+      v.style.borderRadius = '6px';
+      stripEl.appendChild(v);
+    } else {
+      const img = document.createElement('img');
+      img.src = url;
+      stripEl.appendChild(img);
+    }
   }
 
   async _syncMediaStatus() {

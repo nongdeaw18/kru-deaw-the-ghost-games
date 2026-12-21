@@ -147,8 +147,9 @@ export class CameraLuminance {
       const gx = (ghostRenderInfo.xPct / 100) * outW;
       const gy = (ghostRenderInfo.yPct / 100) * outH;
 
-      // Draw shadow silhouette
-      if (ghostRenderInfo.shadowImg) {
+      if (ghostRenderInfo.videoEl && ghostRenderInfo.videoEl.readyState >= 2) {
+        ctx.drawImage(ghostRenderInfo.videoEl, gx - 90, gy - 115, 180, 230);
+      } else if (ghostRenderInfo.shadowImg) {
         ctx.drawImage(ghostRenderInfo.shadowImg, gx - 85, gy - 110, 170, 220);
       } else {
         ctx.save();
@@ -159,19 +160,21 @@ export class CameraLuminance {
         ctx.restore();
       }
 
-      // Draw glowing red eyes
-      if (ghostRenderInfo.eyesImg) {
-        ctx.drawImage(ghostRenderInfo.eyesImg, gx - 42, gy - 44, 84, 42);
-      } else {
-        ctx.save();
-        ctx.fillStyle = '#ff1e1e';
-        ctx.shadowColor = '#ff1e1e';
-        ctx.shadowBlur = 16;
-        ctx.beginPath();
-        ctx.ellipse(gx - 16, gy - 26, 6, 4, 0, 0, Math.PI * 2);
-        ctx.ellipse(gx + 16, gy - 26, 6, 4, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+      // Draw glowing red eyes only when not using a full custom clip/image/video
+      if (!ghostRenderInfo.hasCustomClip) {
+        if (ghostRenderInfo.eyesImg) {
+          ctx.drawImage(ghostRenderInfo.eyesImg, gx - 42, gy - 44, 84, 42);
+        } else {
+          ctx.save();
+          ctx.fillStyle = '#ff1e1e';
+          ctx.shadowColor = '#ff1e1e';
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.ellipse(gx - 16, gy - 26, 6, 4, 0, 0, Math.PI * 2);
+          ctx.ellipse(gx + 16, gy - 26, 6, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
   }

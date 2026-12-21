@@ -4,6 +4,7 @@ import { audioEngine } from './audio-engine.js';
 export class GhostEngine {
   constructor() {
     this.entityEl = document.getElementById('ghost-entity');
+    this.clipVideoEl = document.getElementById('ghost-clip-video');
     this.shadowImgEl = document.getElementById('ghost-shadow-img');
     this.defaultShadowEl = document.getElementById('ghost-default-shadow');
     this.eyesImgEl = document.getElementById('ghost-eyes-img');
@@ -12,6 +13,8 @@ export class GhostEngine {
 
     this.customShadows = [];
     this.customEyes = [];
+    this.profileMediaCache = {}; // profileId -> { kind, url } | null
+    this.activeClipKind = null;
     this.currentShadowImg = null;
     this.currentEyesImg = null;
 
@@ -24,12 +27,64 @@ export class GhostEngine {
     this.activeProfile = null;
   }
 
-  applyProfile(profile) {
+  async invalidateProfileCache(profileId) {
+    const cached = this.profileMediaCache[profileId];
+    if (cached?.url) URL.revokeObjectURL(cached.url);
+    delete this.profileMediaCache[profileId];
+  }
+
+  async applyProfile(profile) {
     this.activeProfile = profile || null;
     if (profile?.maxLungeScale) {
       document.documentElement.style.setProperty('--lunge-scale', String(profile.maxLungeScale));
     }
+
+    if (profile?.id) {
+      if (!(profile.id in this.profileMediaCache)) {
+        const item = await loadMediaItem(`ghost_media_${profile.id}`);
+        this.profileMediaCache[profile.id] =
+          item && item.blob ? { kind: item.kind, url: URL.createObjectURL(item.blob) } : null;
+      }
+      const media = this.profileMediaCache[profile.id];
+      if (media) {
+        this._applyCustomClip(media);
+        return;
+      }
+    }
+
+    this._clearCustomClip();
     this.pickRandomVariant(profile?.shadowIndex ?? -1, profile?.eyesIndex ?? -1);
+  }
+
+  _applyCustomClip(media) {
+    this.activeClipKind = media.kind;
+    this.defaultShadowEl.classList.add('hidden');
+    this.defaultEyesEl.classList.add('hidden');
+    this.eyesImgEl.classList.add('hidden');
+    this.currentEyesImg = null;
+
+    if (media.kind === 'video') {
+      this.shadowImgEl.classList.add('hidden');
+      this.currentShadowImg = null;
+      if (this.clipVideoEl.src !== media.url) {
+        this.clipVideoEl.src = media.url;
+      }
+      this.clipVideoEl.classList.remove('hidden');
+      this.clipVideoEl.play().catch(() => {});
+    } else {
+      this.clipVideoEl.classList.add('hidden');
+      this.clipVideoEl.pause();
+      this.shadowImgEl.src = media.url;
+      this.shadowImgEl.classList.remove('hidden');
+      this.currentShadowImg = new Image();
+      this.currentShadowImg.src = media.url;
+    }
+  }
+
+  _clearCustomClip() {
+    this.activeClipKind = null;
+    this.clipVideoEl.classList.add('hidden');
+    this.clipVideoEl.pause();
   }
 
   async reloadCustomSprites() {
@@ -186,8 +241,10 @@ export class GhostEngine {
       captured,
       xPct: this.xPct,
       yPct: this.yPct,
+      videoEl: this.activeClipKind === 'video' ? this.clipVideoEl : null,
       shadowImg: this.currentShadowImg,
       eyesImg: this.currentEyesImg,
+      hasCustomClip: Boolean(this.activeClipKind),
     };
   }
 }

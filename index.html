@@ -146,6 +146,7 @@
         <!-- Ghost AR Layer (positioned inside darkest 3x3 cell or lunge) -->
         <div id="ghost-layer" class="ghost-layer">
           <div id="ghost-entity" class="ghost-entity hidden">
+            <video id="ghost-clip-video" class="ghost-clip-video hidden" autoplay loop muted playsinline></video>
             <img id="ghost-shadow-img" class="ghost-shadow-img hidden" alt="" />
             <div id="ghost-default-shadow" class="ghost-default-shadow"></div>
             <img id="ghost-eyes-img" class="ghost-eyes-img hidden" alt="" />
@@ -432,6 +433,16 @@
               </div>
               <label class="field-label" for="input-ghost-name">ตั้งชื่อผี</label>
               <input type="text" id="input-ghost-name" class="text-input" maxlength="28" placeholder="เช่น ผีตัวที่ 1" />
+
+              <div class="media-head">
+                <label class="field-label" for="upload-ghost-media">รูป / GIF / คลิปวิดีโอของผีตัวนี้</label>
+                <span id="status-ghost-media" class="media-status">ใช้ค่าเริ่มต้น</span>
+              </div>
+              <div class="join-row">
+                <input type="file" id="upload-ghost-media" accept="image/*,image/gif,video/mp4,video/webm,video/*" class="file-input" />
+                <button id="btn-clear-ghost-media" class="btn-ghost danger small" style="white-space:nowrap;">ล้าง</button>
+              </div>
+              <div id="preview-ghost-media" class="thumb-strip"></div>
               <label class="field-row">
                 <span>ทิศทางพุ่งเฉพาะของผีตัวนี้</span>
                 <select id="select-ghost-lunge-dir" class="compact-select" style="width: 170px;">
