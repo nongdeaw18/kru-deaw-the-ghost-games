@@ -203,12 +203,14 @@ class PhantomLensApp {
       return;
     }
 
-    const isDarkEnough = analysis.minLum <= this.settings.darkThreshold;
+    const thresh = this.settings.darkThreshold || 40;
+    const isDarkEnough = analysis.minLum <= thresh && analysis.avgLum <= thresh * 2.1;
     if (!isDarkEnough) {
-      warnEl.textContent = 'แสงสว่างเกินไป กรุณาส่องกล้องไปที่มุมมืด';
+      warnEl.textContent = 'มีแสงสว่างมากเกินไป — ผีจะออกมาเฉพาะที่มืดหรือแสงน้อยเท่านั้น';
       warnEl.classList.remove('hidden');
       lockRing.classList.remove('locked');
-      this.ghostEngine.hide();
+      this.soloSpawnedAt = 0;
+      this.ghostEngine.hide(true);
       return;
     }
 

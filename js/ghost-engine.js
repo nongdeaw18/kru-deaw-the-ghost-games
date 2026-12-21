@@ -73,8 +73,9 @@ export class GhostEngine {
     if (idleMotion === 'flicker') this.entityEl.classList.add('motion-flicker');
   }
 
-  hide() {
-    if (this.isLunging) return;
+  hide(force = false) {
+    if (this.isLunging && !force) return;
+    this.isLunging = false;
     this.visible = false;
     this.darkHoldMs = 0;
     this.entityEl.classList.add('hidden');
