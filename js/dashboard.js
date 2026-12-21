@@ -135,6 +135,7 @@ export class DashboardController {
         await this.ghostEngine.reloadCustomSprites();
         document.getElementById(statusId).textContent = `อัปโหลดแล้ว ${dataUrls.length} รูป`;
         this._renderThumbStrip(stripId, dataUrls);
+        this._syncSelectedGhostUI();
         this.showToast(`บันทึกรูปภาพ ${dataUrls.length} รูปแล้ว`);
       });
     };
