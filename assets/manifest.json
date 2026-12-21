@@ -9,7 +9,7 @@
   "ghosts": {
     "ghost_1": {
       "type": "image",
-      "src": ""
+      "src": "assets/ghosts/ghost_1.png"
     },
     "ghost_2": {
       "type": "image",
