@@ -156,8 +156,6 @@ export class DashboardController {
     const profileSel = document.getElementById('select-ghost-profile');
     const nameInput = document.getElementById('input-ghost-name');
     const dirSel = document.getElementById('select-ghost-lunge-dir');
-    const shadowIdxSel = document.getElementById('select-ghost-shadow-idx');
-    const eyesIdxSel = document.getElementById('select-ghost-eyes-idx');
     const ghostMediaInput = document.getElementById('upload-ghost-media');
     const clearGhostMediaBtn = document.getElementById('btn-clear-ghost-media');
 
@@ -220,20 +218,6 @@ export class DashboardController {
       const p = getSelectedProfile();
       if (!p) return;
       p.lungeDir = dirSel.value;
-      this._persistSettings();
-    });
-
-    shadowIdxSel.addEventListener('change', () => {
-      const p = getSelectedProfile();
-      if (!p) return;
-      p.shadowIndex = Number(shadowIdxSel.value);
-      this._persistSettings();
-    });
-
-    eyesIdxSel.addEventListener('change', () => {
-      const p = getSelectedProfile();
-      if (!p) return;
-      p.eyesIndex = Number(eyesIdxSel.value);
       this._persistSettings();
     });
 
@@ -463,26 +447,6 @@ export class DashboardController {
     document.getElementById('val-lunge-chance').textContent = `${p.lungeChance ?? 45}%`;
     document.getElementById('range-lunge-scale').value = p.maxLungeScale ?? 1.8;
     document.getElementById('val-lunge-scale').textContent = `${p.maxLungeScale ?? 1.8}x`;
-
-    const shadowSel = document.getElementById('select-ghost-shadow-idx');
-    shadowSel.innerHTML = '<option value="-1">สุ่ม / ค่าเริ่มต้น</option>';
-    (this.ghostEngine.customShadows || []).forEach((_, idx) => {
-      const opt = document.createElement('option');
-      opt.value = String(idx);
-      opt.textContent = `รูปเงาที่ #${idx + 1}`;
-      shadowSel.appendChild(opt);
-    });
-    shadowSel.value = String(p.shadowIndex ?? -1);
-
-    const eyesSel = document.getElementById('select-ghost-eyes-idx');
-    eyesSel.innerHTML = '<option value="-1">สุ่ม / ค่าเริ่มต้น</option>';
-    (this.ghostEngine.customEyes || []).forEach((_, idx) => {
-      const opt = document.createElement('option');
-      opt.value = String(idx);
-      opt.textContent = `รูปดวงตาที่ #${idx + 1}`;
-      eyesSel.appendChild(opt);
-    });
-    eyesSel.value = String(p.eyesIndex ?? -1);
     this._syncSelectedGhostMediaUI(p.id);
   }
 
