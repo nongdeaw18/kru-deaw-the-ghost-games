@@ -252,19 +252,12 @@ class PhantomLensApp {
       return;
     }
 
-    // Enforce configured spawn delay (in minutes) + 0.9s continuous darkness
+    // Enforce configured spawn delay (in minutes) + 0.9s continuous darkness silently
     this.darkDwellMs += dt;
     const requiredDelayMs = Math.max(1500, (this.settings.spawnDelayMinutes || 0) * 60 * 1000);
     const elapsedSinceStart = Date.now() - this.gameStartedAt;
     if (elapsedSinceStart < requiredDelayMs || this.darkDwellMs < 900) {
-      const remainSec = Math.max(1, Math.ceil((requiredDelayMs - elapsedSinceStart) / 1000));
-      const mm = String(Math.floor(remainSec / 60)).padStart(2, '0');
-      const ss = String(remainSec % 60).padStart(2, '0');
-      warnEl.textContent =
-        elapsedSinceStart < requiredDelayMs && requiredDelayMs > 1500
-          ? `ตรวจพบความมืด... รอผีปรากฏตัวในอีก ${mm}:${ss}`
-          : 'ตรวจพบความมืด... กำลังจับคลื่นวิญญาณ';
-      warnEl.classList.remove('hidden');
+      warnEl.classList.add('hidden');
       this.ghostEngine.hide(true);
       return;
     }
