@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050507" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ครูเดียวล่าผี — AR Ghost Camera</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+
+    <!-- ==================== INTRO SCREEN ==================== -->
+    <section id="screen-intro" class="screen screen-intro active">
+      <div class="intro-topbar">
+        <span class="brand-badge">AR HORROR // V1.0</span>
+        <button id="btn-open-settings" class="icon-btn" aria-label="ตั้งค่า" title="ตั้งค่า">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="intro-hero">
+        <div class="eye-emblem" aria-hidden="true">
+          <span class="eye-dot"></span>
+          <span class="eye-dot"></span>
+        </div>
+        <h1 class="intro-title">ครูเดียวล่าผี</h1>
+        <p class="intro-subtitle">กล้องจับวิญญาณ AR ตรวจจับความมืด &amp; เสียง 3 มิติ</p>
+        <div class="local-score-pill">
+          <span>คะแนนสะสมในเครื่อง: <strong id="intro-total-score">0</strong></span>
+          <span>•</span>
+          <span>เก็บผีแล้ว: <strong id="intro-total-ghosts">0</strong> ตัว</span>
+        </div>
+
+        <div class="headphone-card">
+          <div class="headphone-icon" aria-hidden="true">🎧</div>
+          <div>
+            <strong>คำแนะนำเพื่อประสบการณ์ที่หลอนที่สุด</strong>
+            <p>กรุณาใส่หูฟังเพื่อรับเสียงกระซิบ 3 มิติ แยกซ้าย-ขวาตามทิศทางของผีจริง และเปิดสิทธิ์กล้องหลังเพื่อส่องหาความมืด</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="intro-modes">
+        <p class="mode-label">เลือกโหมดการเล่น</p>
+        <div class="mode-grid">
+          <button id="btn-mode-solo" class="mode-card active" data-mode="solo">
+            <span class="mode-title">โหมดเล่นคนเดียว</span>
+            <span class="mode-desc">ส่องมุมมืด ฟังเสียง 3 มิติ และถ่ายจับผี</span>
+          </button>
+          <button id="btn-mode-multi" class="mode-card" data-mode="multi">
+            <span class="mode-title">โหมดเล่นกับเพื่อน</span>
+            <span class="mode-desc">หมอผี vs ผู้ล่า (2 คนขึ้นไป)</span>
+          </button>
+        </div>
+
+        <button id="btn-enter-game" class="btn-primary btn-enter">
+          ยืนยัน &amp; เปิดกล้องและระบบเสียง
+        </button>
+        <p id="intro-permission-msg" class="permission-msg hidden"></p>
+      </div>
+    </section>
+
+    <!-- ==================== LOBBY SCREEN (MULTIPLAYER) ==================== -->
+    <section id="screen-lobby" class="screen screen-lobby">
+      <header class="sub-header">
+        <button id="btn-lobby-back" class="btn-ghost">← กลับ</button>
+        <h2>ห้องเล่นกับเพื่อน</h2>
+        <span id="fb-status-pill" class="pill pill-warn">ยังไม่เชื่อม Firebase</span>
+      </header>
+
+      <div class="lobby-body">
+        <!-- Step 1: Create or Join -->
+        <div id="lobby-join-panel" class="card-panel">
+          <label class="field-label" for="input-player-name">ชื่อผู้เล่น</label>
+          <input id="input-player-name" type="text" class="text-input" maxlength="18" placeholder="เช่น ผู้ล่า01 หรือ หมอผี" />
+
+          <div class="lobby-actions-row">
+            <button id="btn-create-room" class="btn-primary">สร้างห้องใหม่</button>
+          </div>
+
+          <div class="divider-or"><span>หรือเข้าห้องที่มีอยู่</span></div>
+
+          <div class="join-row">
+            <input id="input-room-code" type="text" class="text-input code-input" maxlength="6" placeholder="รหัสห้อง" />
+            <button id="btn-join-room" class="btn-secondary">เข้าห้อง</button>
+          </div>
+          <p id="lobby-error" class="error-text hidden"></p>
+        </div>
+
+        <!-- Step 2: Inside Room -->
+        <div id="lobby-room-panel" class="card-panel hidden">
+          <div class="room-code-banner">
+            <div>
+              <span class="muted-label">รหัสห้อง</span>
+              <strong id="display-room-code" class="room-code-text">------</strong>
+            </div>
+            <button id="btn-copy-room" class="btn-ghost small">คัดลอก</button>
+          </div>
+
+          <div class="role-selector">
+            <span class="field-label">เลือกบทบาทของคุณ</span>
+            <div class="role-grid">
+              <button id="btn-role-exorcist" class="role-btn" data-role="exorcist">
+                <strong>หมอผี</strong>
+                <small>เดินซ่อนผีตามมุมมืด &amp; ส่งเสียงล่อ</small>
+              </button>
+              <button id="btn-role-hunter" class="role-btn" data-role="hunter">
+                <strong>ผู้เล่น / ผู้ล่า</strong>
+                <small>ตามหาผีด้วยเสียง 3 มิติ &amp; ถ่ายรูป</small>
+              </button>
+            </div>
+          </div>
+
+          <div id="lobby-split-info" class="info-banner">
+            กำลังคำนวณโควตาผี...
+          </div>
+
+          <div class="players-list-wrap">
+            <div class="list-header">
+              <span>ผู้เล่นในห้อง (<span id="lobby-player-count">0</span>)</span>
+              <small>ต้องมี 2 คนขึ้นไป</small>
+            </div>
+            <ul id="lobby-players-list" class="players-list"></ul>
+          </div>
+
+          <div class="lobby-footer-actions">
+            <button id="btn-start-match" class="btn-primary" disabled>เริ่มเกม (ต้องมีหมอผี &amp; ผู้ล่า)</button>
+            <button id="btn-leave-room" class="btn-ghost danger">ออกจากห้อง</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== AR CAMERA SCREEN (SOLO / PLACEMENT / HUNTER) ==================== -->
+    <section id="screen-camera" class="screen screen-camera">
+      <!-- Live Camera Feed -->
+      <div id="camera-stage" class="camera-stage">
+        <video id="camera-video" class="camera-video" autoplay playsinline muted></video>
+
+        <!-- Ghost AR Layer (positioned inside darkest 3x3 cell or lunge) -->
+        <div id="ghost-layer" class="ghost-layer">
+          <div id="ghost-entity" class="ghost-entity hidden">
+            <img id="ghost-shadow-img" class="ghost-shadow-img hidden" alt="" />
+            <div id="ghost-default-shadow" class="ghost-default-shadow"></div>
+            <img id="ghost-eyes-img" class="ghost-eyes-img hidden" alt="" />
+            <div id="ghost-default-eyes" class="ghost-default-eyes">
+              <span></span><span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle 3x3 Dark Zone Indicator (non-intrusive) -->
+        <div id="grid-overlay" class="grid-overlay" aria-hidden="true"></div>
+
+        <!-- White Shutter Flash -->
+        <div id="shutter-flash" class="shutter-flash"></div>
+      </div>
+
+      <!-- Top HUD (compact, does not block center) -->
+      <header class="cam-hud-top">
+        <div class="hud-left">
+          <button id="btn-cam-exit" class="hud-pill-btn" title="ออก">✕</button>
+          <span id="hud-mode-badge" class="hud-badge">SOLO</span>
+        </div>
+
+        <div id="hud-center-status" class="hud-center-status">
+          <span id="hud-timer" class="hud-timer hidden">03:00</span>
+          <span id="hud-quota" class="hud-quota hidden">ผีที่เหลือ: 0/0</span>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-toggle-mute" class="hud-pill-btn" aria-label="ปิด/เปิดเสียง" title="ปิด/เปิดเสียง">🔊</button>
+        </div>
+      </header>
+
+      <!-- Hunter Distance / Blind Zone Bar -->
+      <div id="hunter-signal-bar" class="hunter-signal-bar hidden">
+        <div class="signal-row">
+          <span id="signal-label">กำลังสแกนสัญญาณวิญญาณ...</span>
+          <strong id="signal-distance">-- ม.</strong>
+        </div>
+        <div class="signal-meter">
+          <div id="signal-meter-fill" class="signal-meter-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Brightness / Permission Warning Banner -->
+      <div id="cam-warning-banner" class="cam-warning-banner hidden">
+        แสงสว่างเกินไป กรุณาส่องกล้องไปที่มุมมืด
+      </div>
+
+      <!-- Center Viewfinder Brackets (thin, open center) -->
+      <div class="viewfinder-frame" aria-hidden="true">
+        <span class="vf-corner tl"></span>
+        <span class="vf-corner tr"></span>
+        <span class="vf-corner bl"></span>
+        <span class="vf-corner br"></span>
+        <div id="vf-lock-ring" class="vf-lock-ring"></div>
+      </div>
+
+      <!-- Bottom Controls -->
+      <footer class="cam-hud-bottom">
+        <!-- Solo / Hunter Shutter Controls -->
+        <div id="controls-shutter" class="controls-shutter">
+          <div class="shutter-hint" id="shutter-hint">ส่องมุมมืดและกดถ่ายเมื่อเห็นเงาหรือตาสีแดง</div>
+          <button id="btn-shutter" class="btn-shutter" aria-label="กดถ่ายรูป">
+            <span class="shutter-inner"></span>
+          </button>
+        </div>
+
+        <!-- Exorcist Placement Controls -->
+        <div id="controls-exorcist-place" class="controls-exorcist-place hidden">
+          <div class="exorcist-place-info">
+            <span id="exorcist-quota-text">ปักไปแล้ว 0/0 — รวมทีม 0/0</span>
+            <small id="exorcist-sensor-text">GPS: กำลังจับพิกัด... | ทิศ: --°</small>
+          </div>
+          <div class="place-options-row">
+            <select id="select-place-lunge" class="compact-select" aria-label="ทิศทางการพุ่ง">
+              <option value="random">สุ่มทิศทางที่เปิดไว้</option>
+              <option value="fade">ค่อยๆ เฟดขึ้นมา (Fade In)</option>
+              <option value="center">พุ่งออกมาตรงกลาง</option>
+              <option value="left">พุ่งออกมาทางซ้าย</option>
+              <option value="right">พุ่งออกมาทางขวา</option>
+              <option value="top">หย่อนลงมาจากขอบบน</option>
+              <option value="bottom">ผุดขึ้นมาจากขอบล่าง</option>
+            </select>
+            <button id="btn-place-ghost" class="btn-primary btn-place-ghost">ปักผีตรงนี้</button>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== EXORCIST MONITOR SCREEN (PHASE 4) ==================== -->
+    <section id="screen-monitor" class="screen screen-monitor">
+      <header class="sub-header">
+        <button id="btn-monitor-exit" class="btn-ghost">ออก</button>
+        <h2>จอมอนิเตอร์หมอผี</h2>
+        <span id="monitor-timer" class="pill pill-red">03:00</span>
+      </header>
+
+      <div class="monitor-body">
+        <div class="monitor-summary-card">
+          <div>
+            <span class="muted-label">สถานะการล่า</span>
+            <strong id="monitor-hunter-progress">ผู้ล่าจับได้แล้ว 0 / 0 ตัว</strong>
+          </div>
+          <div class="lure-pan-switch">
+            <button id="btn-lure-pan-left" class="pan-chip active" data-pan="-0.9">หูซ้าย</button>
+            <button id="btn-lure-pan-right" class="pan-chip" data-pan="0.9">หูขวา</button>
+          </div>
+        </div>
+
+        <p class="monitor-hint">กด "ส่งเสียงล่อ" ที่ผีของคุณเพื่อสั่งให้หัวเราะหลอกเข้าหูผู้ล่า (มีคูลดาวน์)</p>
+
+        <ul id="monitor-ghosts-list" class="monitor-ghosts-list"></ul>
+      </div>
+    </section>
+
+    <!-- ==================== POLAROID RESULT MODAL ==================== -->
+    <div id="modal-polaroid" class="modal-overlay hidden">
+      <div class="polaroid-card">
+        <div class="polaroid-photo-wrap">
+          <canvas id="polaroid-canvas" class="polaroid-canvas"></canvas>
+          <span id="polaroid-stamp" class="polaroid-stamp">GHOST CAPTURED</span>
+        </div>
+        <div class="polaroid-caption">
+          <h3 id="polaroid-title">ถ่ายติดวิญญาณ!</h3>
+          <p id="polaroid-desc">บันทึกภาพวิญญาณสำเร็จ</p>
+        </div>
+        <button id="btn-close-polaroid" class="btn-primary">ดำเนินการต่อ</button>
+      </div>
+    </div>
+
+    <!-- ==================== GAME OVER SUMMARY MODAL ==================== -->
+    <div id="modal-gameover" class="modal-overlay hidden">
+      <div class="modal-card gameover-card">
+        <span id="gameover-badge" class="pill">จบเกม</span>
+        <h2 id="gameover-title">ฝั่งผู้ล่าชนะ!</h2>
+        <p id="gameover-desc">ถ่ายติดผีครบทุกตัวก่อนหมดเวลา</p>
+        <div id="gameover-stats" class="gameover-stats"></div>
+        <div class="gameover-actions">
+          <button id="btn-rematch" class="btn-primary">เริ่มรอบใหม่ในห้องเดิม</button>
+          <button id="btn-gameover-home" class="btn-ghost">กลับหน้าหลัก</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PIN LOCK MODAL (NO PIN SHOWN) ==================== -->
+    <div id="modal-pin" class="modal-overlay hidden">
+      <div class="modal-card pin-card">
+        <h3>กรอกรหัสผ่านผู้ดูแล</h3>
+        <p class="muted-text">เฉพาะผู้ดูแลระบบเพื่อเข้าถึงแดชบอร์ดตั้งค่า</p>
+        <div id="pin-dots" class="pin-dots">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p id="pin-error" class="error-text hidden">รหัสผ่านไม่ถูกต้อง</p>
+        <div class="pin-keypad">
+          <button class="pin-key" data-digit="1">1</button>
+          <button class="pin-key" data-digit="2">2</button>
+          <button class="pin-key" data-digit="3">3</button>
+          <button class="pin-key" data-digit="4">4</button>
+          <button class="pin-key" data-digit="5">5</button>
+          <button class="pin-key" data-digit="6">6</button>
+          <button class="pin-key" data-digit="7">7</button>
+          <button class="pin-key" data-digit="8">8</button>
+          <button class="pin-key" data-digit="9">9</button>
+          <button class="pin-key action" id="btn-pin-cancel">ยกเลิก</button>
+          <button class="pin-key" data-digit="0">0</button>
+          <button class="pin-key action" id="btn-pin-del">⌫</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SETTINGS & MEDIA DASHBOARD MODAL ==================== -->
+    <div id="modal-dashboard" class="modal-overlay hidden">
+      <div class="dashboard-sheet">
+        <header class="dash-header">
+          <h2>แดชบอร์ดตั้งค่า &amp; สื่อ</h2>
+          <button id="btn-close-dashboard" class="btn-ghost">ปิด</button>
+        </header>
+
+        <nav class="dash-tabs">
+          <button class="dash-tab active" data-tab="audio">เสียง &amp; สื่อ</button>
+          <button class="dash-tab" data-tab="gameplay">พฤติกรรมผี</button>
+          <button class="dash-tab" data-tab="multi">โหมดเพื่อน &amp; Firebase</button>
+        </nav>
+
+        <div class="dash-content">
+          <!-- TAB 1: AUDIO & MEDIA -->
+          <div id="tab-audio" class="dash-pane active">
+            <h3>อัปโหลดเสียง (MP3 / WAV) &amp; ทดสอบซ้าย-ขวา</h3>
+
+            <div class="media-box">
+              <div class="media-head">
+                <strong>1. เสียงกระซิบซ้าย-ขวา</strong>
+                <span id="status-audio-whisper" class="media-status">ค่าเริ่มต้น (สังเคราะห์)</span>
+              </div>
+              <input type="file" id="upload-audio-whisper" accept="audio/mpeg,audio/wav,audio/*" class="file-input" />
+              <div class="test-pan-row">
+                <button class="btn-mini" data-test-audio="whisper" data-pan="-1">ทดสอบ ซ้าย</button>
+                <button class="btn-mini" data-test-audio="whisper" data-pan="0">ทดสอบ กลาง</button>
+                <button class="btn-mini" data-test-audio="whisper" data-pan="1">ทดสอบ ขวา</button>
+              </div>
+              <label class="slider-row">
+                <span>ระดับความดัง</span>
+                <input type="range" id="vol-whisper" min="0" max="1" step="0.05" />
+                <span id="val-vol-whisper">80%</span>
+              </label>
+            </div>
+
+            <div class="media-box">
+              <div class="media-head">
+                <strong>2. เสียงหัวเราะผีผู้หญิงหลอนๆ</strong>
+                <span id="status-audio-laugh" class="media-status">ค่าเริ่มต้น (สังเคราะห์)</span>
+              </div>
+              <input type="file" id="upload-audio-laugh" accept="audio/mpeg,audio/wav,audio/*" class="file-input" />
+              <div class="test-pan-row">
+                <button class="btn-mini" data-test-audio="laugh" data-pan="-1">ทดสอบ ซ้าย</button>
+                <button class="btn-mini" data-test-audio="laugh" data-pan="0">ทดสอบ กลาง</button>
+                <button class="btn-mini" data-test-audio="laugh" data-pan="1">ทดสอบ ขวา</button>
+              </div>
+              <label class="slider-row">
+                <span>ระดับความดัง</span>
+                <input type="range" id="vol-laugh" min="0" max="1" step="0.05" />
+                <span id="val-vol-laugh">90%</span>
+              </label>
+            </div>
+
+            <div class="media-box">
+              <div class="media-head">
+                <strong>3. เสียงคลื่นแทรก (Static)</strong>
+                <span id="status-audio-static" class="media-status">ค่าเริ่มต้น (สังเคราะห์)</span>
+              </div>
+              <input type="file" id="upload-audio-static" accept="audio/mpeg,audio/wav,audio/*" class="file-input" />
+              <div class="test-pan-row">
+                <button class="btn-mini" data-test-audio="static" data-pan="-1">ทดสอบ ซ้าย</button>
+                <button class="btn-mini" data-test-audio="static" data-pan="0">ทดสอบ กลาง</button>
+                <button class="btn-mini" data-test-audio="static" data-pan="1">ทดสอบ ขวา</button>
+              </div>
+              <label class="slider-row">
+                <span>ระดับความดัง</span>
+                <input type="range" id="vol-static" min="0" max="1" step="0.05" />
+                <span id="val-vol-static">50%</span>
+              </label>
+            </div>
+
+            <div class="media-box">
+              <label class="slider-row">
+                <span>ความดังเสียงชัตเตอร์ / เอฟเฟกต์</span>
+                <input type="range" id="vol-sfx" min="0" max="1" step="0.05" />
+                <span id="val-vol-sfx">85%</span>
+              </label>
+            </div>
+
+            <h3>อัปโหลดรูปภาพ PNG โปร่งแสง (เลือกได้หลายไฟล์)</h3>
+            <div class="media-box">
+              <div class="media-head">
+                <strong>เงาผี (PNG โปร่งแสง)</strong>
+                <span id="status-img-shadows" class="media-status">ใช้ค่าเริ่มต้น</span>
+              </div>
+              <input type="file" id="upload-img-shadows" accept="image/png" multiple class="file-input" />
+              <div id="preview-shadows" class="thumb-strip"></div>
+            </div>
+
+            <div class="media-box">
+              <div class="media-head">
+                <strong>ดวงตาสีแดง (PNG โปร่งแสง)</strong>
+                <span id="status-img-eyes" class="media-status">ใช้ค่าเริ่มต้น</span>
+              </div>
+              <input type="file" id="upload-img-eyes" accept="image/png" multiple class="file-input" />
+              <div id="preview-eyes" class="thumb-strip"></div>
+            </div>
+
+            <button id="btn-reset-media" class="btn-ghost danger full-width">ล้างสื่อที่อัปโหลดทั้งหมด (กลับสู่ค่าเริ่มต้น)</button>
+          </div>
+
+          <!-- TAB 2: GAMEPLAY & LUNGE -->
+          <div id="tab-gameplay" class="dash-pane">
+            <h3>ตั้งค่าทิศทางการพุ่งของผี (เลือกได้ทีละทิศทางหรือหลายทิศทาง)</h3>
+            <div class="toggle-list">
+              <label class="toggle-row">
+                <span>ค่อยๆ เฟดขึ้นมา (Fade In)</span>
+                <input type="checkbox" id="chk-lunge-fade" />
+              </label>
+              <label class="toggle-row">
+                <span>พุ่งออกมาตรงกลาง</span>
+                <input type="checkbox" id="chk-lunge-center" />
+              </label>
+              <label class="toggle-row">
+                <span>พุ่งออกมาทางซ้าย</span>
+                <input type="checkbox" id="chk-lunge-left" />
+              </label>
+              <label class="toggle-row">
+                <span>พุ่งออกมาทางขวา</span>
+                <input type="checkbox" id="chk-lunge-right" />
+              </label>
+              <label class="toggle-row">
+                <span>หย่อนลงมาจากขอบบน</span>
+                <input type="checkbox" id="chk-lunge-top" />
+              </label>
+              <label class="toggle-row">
+                <span>ผุดขึ้นมาจากขอบล่าง</span>
+                <input type="checkbox" id="chk-lunge-bottom" />
+              </label>
+            </div>
+
+            <h3>ความถี่ &amp; ขนาดตอนพุ่ง</h3>
+            <div class="media-box">
+              <label class="field-row">
+                <span>รูปแบบการเคลื่อนไหวขณะซ่อนตัว</span>
+                <select id="select-idle-motion" class="compact-select" style="width: 170px;">
+                  <option value="fade">ค่อยๆ เฟดขึ้นมา (Fade In)</option>
+                  <option value="pulse">ลอยนิ่ง / กะพริบตา</option>
+                  <option value="float">ลอยโฉบไปมา (Float)</option>
+                  <option value="flicker">วาบหายและโผล่ (Flicker)</option>
+                </select>
+              </label>
+              <label class="slider-row">
+                <span>โอกาสในการพุ่ง (Lunge Chance)</span>
+                <input type="range" id="range-lunge-chance" min="0" max="100" step="5" />
+                <span id="val-lunge-chance">45%</span>
+              </label>
+              <label class="slider-row">
+                <span>ระยะขยายสูงสุดตอนพุ่ง (Scale)</span>
+                <input type="range" id="range-lunge-scale" min="1.2" max="2.4" step="0.1" />
+                <span id="val-lunge-scale">1.8x</span>
+              </label>
+              <label class="slider-row">
+                <span>เกณฑ์ความมืด (ค่ายิ่งต่ำยิ่งต้องมืดมาก)</span>
+                <input type="range" id="range-dark-threshold" min="25" max="130" step="5" />
+                <span id="val-dark-threshold">75</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- TAB 3: MULTIPLAYER & FIREBASE -->
+          <div id="tab-multi" class="dash-pane">
+            <h3>กติกาโหมดเล่นกับเพื่อน</h3>
+            <div class="media-box">
+              <label class="field-row">
+                <span>จำนวนผีรวม (Target Ghost Count)</span>
+                <input type="number" id="input-target-ghosts" min="1" max="20" class="num-input" />
+              </label>
+              <label class="field-row">
+                <span>เวลาจำกัดในการตามหา (วินาที)</span>
+                <input type="number" id="input-time-limit" min="60" max="1800" step="30" class="num-input" />
+              </label>
+              <label class="field-row">
+                <span>ระยะตัดสัญญาณ Blind Zone (เมตร)</span>
+                <input type="number" id="input-blind-zone" min="1" max="25" step="0.5" class="num-input" />
+              </label>
+            </div>
+
+            <h3>ตั้งค่า Firebase Realtime Database (Spark Plan)</h3>
+            <div class="media-box">
+              <p class="muted-text">วางออบเจกต์ JSON <code>firebaseConfig</code> จาก Firebase Console (รองรับ Spark Plan ฟรี)</p>
+              <textarea id="input-firebase-config" class="code-textarea" rows="6" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://...-default-rtdb.firebaseio.com","projectId":"...","appId":"..."}'></textarea>
+              <button id="btn-save-firebase" class="btn-secondary full-width">บันทึก &amp; ทดสอบเชื่อมต่อ Firebase</button>
+              <p id="firebase-save-msg" class="muted-text"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Portrait-Only Orientation Overlay -->
+    <div id="portrait-lock-overlay" class="portrait-lock-overlay hidden">
+      <div class="portrait-lock-box">
+        <div class="rotate-icon">📱</div>
+        <h3>กรุณาหมุนมือถือเป็นแนวตั้ง</h3>
+        <p>เกม "ครูเดียวล่าผี" ออกแบบมาเพื่อการเล่นในระบบแนวตั้ง</p>
+      </div>
+    </div>
+
+    <!-- Global Toast -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+import {
+  ADMIN_PIN,
+  clearAllMedia,
+  loadFirebaseConfig,
+  loadMediaItem,
+  saveFirebaseConfig,
+  saveMediaItem,
+  saveSettings,
+} from './config.js';
+import { audioEngine } from './audio-engine.js';
+import { firebaseService } from './firebase-service.js';
+
+export class DashboardController {
+  constructor({ settings, ghostEngine, onSettingsChanged, onFirebaseUpdated, showToast }) {
+    this.settings = settings;
+    this.ghostEngine = ghostEngine;
+    this.onSettingsChanged = onSettingsChanged;
+    this.onFirebaseUpdated = onFirebaseUpdated;
+    this.showToast = showToast;
+    this.pinBuffer = '';
+
+    this._bindPinModal();
+    this._bindDashboardTabs();
+    this._bindMediaUploads();
+    this._bindGameplayControls();
+    this._bindMultiControls();
+  }
+
+  openPinPrompt() {
+    this.pinBuffer = '';
+    this._renderPinDots();
+    document.getElementById('pin-error').classList.add('hidden');
+    document.getElementById('modal-pin').classList.remove('hidden');
+  }
+
+  _bindPinModal() {
+    const modal = document.getElementById('modal-pin');
+    document.querySelectorAll('.pin-key[data-digit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (this.pinBuffer.length >= 5) return;
+        this.pinBuffer += btn.dataset.digit;
+        this._renderPinDots();
+        if (this.pinBuffer.length === 5) {
+          if (this.pinBuffer === ADMIN_PIN) {
+            modal.classList.add('hidden');
+            this.openDashboard();
+          } else {
+            document.getElementById('pin-error').classList.remove('hidden');
+            setTimeout(() => {
+              this.pinBuffer = '';
+              this._renderPinDots();
+            }, 450);
+          }
+        }
+      });
+    });
+
+    document.getElementById('btn-pin-del').addEventListener('click', () => {
+      this.pinBuffer = this.pinBuffer.slice(0, -1);
+      this._renderPinDots();
+    });
+
+    document.getElementById('btn-pin-cancel').addEventListener('click', () => {
+      modal.classList.add('hidden');
+    });
+  }
+
+  _renderPinDots() {
+    const dots = document.querySelectorAll('#pin-dots span');
+    dots.forEach((dot, idx) => {
+      dot.classList.toggle('filled', idx < this.pinBuffer.length);
+    });
+  }
+
+  async openDashboard() {
+    await this._syncUIFromState();
+    document.getElementById('modal-dashboard').classList.remove('hidden');
+  }
+
+  _bindDashboardTabs() {
+    document.getElementById('btn-close-dashboard').addEventListener('click', () => {
+      document.getElementById('modal-dashboard').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.dash-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.dash-tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.dash-pane').forEach((p) => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+      });
+    });
+  }
+
+  _bindMediaUploads() {
+    const bindAudioUpload = (id, key, statusId) => {
+      document.getElementById(id).addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const buf = await file.arrayBuffer();
+        await saveMediaItem(`audio_${key}`, buf);
+        await audioEngine.reloadCustomBuffers();
+        document.getElementById(statusId).textContent = `อัปโหลดแล้ว: ${file.name}`;
+        this.showToast(`บันทึกเสียง ${file.name} แล้ว`);
+      });
+    };
+
+    bindAudioUpload('upload-audio-whisper', 'whisper', 'status-audio-whisper');
+    bindAudioUpload('upload-audio-laugh', 'laugh', 'status-audio-laugh');
+    bindAudioUpload('upload-audio-static', 'static', 'status-audio-static');
+
+    document.querySelectorAll('[data-test-audio]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.dataset.testAudio;
+        const pan = Number(btn.dataset.pan);
+        audioEngine.testPan(cat, pan);
+      });
+    });
+
+    const bindImageUpload = (id, key, statusId, stripId) => {
+      document.getElementById(id).addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+        const dataUrls = await Promise.all(
+          files.map(
+            (f) =>
+              new Promise((res) => {
+                const reader = new FileReader();
+                reader.onload = () => res(reader.result);
+                reader.readAsDataURL(f);
+              })
+          )
+        );
+        await saveMediaItem(key, dataUrls);
+        await this.ghostEngine.reloadCustomSprites();
+        document.getElementById(statusId).textContent = `อัปโหลดแล้ว ${dataUrls.length} รูป`;
+        this._renderThumbStrip(stripId, dataUrls);
+        this.showToast(`บันทึกรูปภาพ ${dataUrls.length} รูปแล้ว`);
+      });
+    };
+
+    bindImageUpload('upload-img-shadows', 'img_shadows', 'status-img-shadows', 'preview-shadows');
+    bindImageUpload('upload-img-eyes', 'img_eyes', 'status-img-eyes', 'preview-eyes');
+
+    document.getElementById('btn-reset-media').addEventListener('click', async () => {
+      await clearAllMedia();
+      await audioEngine.reloadCustomBuffers();
+      await this.ghostEngine.reloadCustomSprites();
+      await this._syncMediaStatus();
+      this.showToast('ล้างสื่อที่อัปโหลดทั้งหมดแล้ว');
+    });
+  }
+
+  _bindGameplayControls() {
+    const volKeys = ['whisper', 'laugh', 'static', 'sfx'];
+    volKeys.forEach((k) => {
+      const slider = document.getElementById(`vol-${k}`);
+      const label = document.getElementById(`val-vol-${k}`);
+      slider.addEventListener('input', () => {
+        this.settings.volumes[k] = Number(slider.value);
+        label.textContent = `${Math.round(slider.value * 100)}%`;
+        this._persistSettings();
+      });
+    });
+
+    const dirMap = {
+      'chk-lunge-fade': 'fade',
+      'chk-lunge-center': 'center',
+      'chk-lunge-left': 'left',
+      'chk-lunge-right': 'right',
+      'chk-lunge-top': 'top',
+      'chk-lunge-bottom': 'bottom',
+    };
+    Object.entries(dirMap).forEach(([elId, dirKey]) => {
+      const chk = document.getElementById(elId);
+      chk.addEventListener('change', () => {
+        this.settings.lungeDirections[dirKey] = chk.checked;
+        this._persistSettings();
+      });
+    });
+
+    const chanceEl = document.getElementById('range-lunge-chance');
+    chanceEl.addEventListener('input', () => {
+      this.settings.lungeChance = Number(chanceEl.value);
+      document.getElementById('val-lunge-chance').textContent = `${chanceEl.value}%`;
+      this._persistSettings();
+    });
+
+    const scaleEl = document.getElementById('range-lunge-scale');
+    scaleEl.addEventListener('input', () => {
+      this.settings.maxLungeScale = Number(scaleEl.value);
+      document.getElementById('val-lunge-scale').textContent = `${scaleEl.value}x`;
+      this._persistSettings();
+    });
+
+    const darkEl = document.getElementById('range-dark-threshold');
+    darkEl.addEventListener('input', () => {
+      this.settings.darkThreshold = Number(darkEl.value);
+      document.getElementById('val-dark-threshold').textContent = darkEl.value;
+      this._persistSettings();
+    });
+
+    const motionEl = document.getElementById('select-idle-motion');
+    motionEl.addEventListener('change', () => {
+      this.settings.idleMotion = motionEl.value;
+      this._persistSettings();
+    });
+  }
+
+  _bindMultiControls() {
+    const bindNum = (id, field, min, max) => {
+      const el = document.getElementById(id);
+      el.addEventListener('change', () => {
+        const val = Math.max(min, Math.min(max, Number(el.value) || min));
+        el.value = val;
+        this.settings.multiplayer[field] = val;
+        this._persistSettings();
+      });
+    };
+
+    bindNum('input-target-ghosts', 'targetGhostCount', 1, 20);
+    bindNum('input-time-limit', 'timeLimitSec', 60, 1800);
+    bindNum('input-blind-zone', 'blindZoneMeters', 1, 25);
+
+    document.getElementById('btn-save-firebase').addEventListener('click', async () => {
+      const raw = document.getElementById('input-firebase-config').value.trim();
+      const msgEl = document.getElementById('firebase-save-msg');
+      if (!raw) {
+        saveFirebaseConfig(null);
+        msgEl.textContent = 'ล้างค่า Firebase Config แล้ว';
+        this.onFirebaseUpdated();
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.databaseURL) {
+          throw new Error('ต้องมี apiKey และ databaseURL');
+        }
+        saveFirebaseConfig(parsed);
+        msgEl.textContent = 'กำลังทดสอบเชื่อมต่อ...';
+        await firebaseService.reinitWithNewConfig();
+        msgEl.textContent = 'บันทึกและเชื่อมต่อ Firebase สำเร็จ!';
+        this.onFirebaseUpdated();
+      } catch (err) {
+        msgEl.textContent = `ข้อผิดพลาด: ${err.message}`;
+      }
+    });
+  }
+
+  _persistSettings() {
+    saveSettings(this.settings);
+    this.onSettingsChanged(this.settings);
+  }
+
+  async _syncUIFromState() {
+    for (const k of ['whisper', 'laugh', 'static', 'sfx']) {
+      const v = this.settings.volumes[k];
+      document.getElementById(`vol-${k}`).value = v;
+      document.getElementById(`val-vol-${k}`).textContent = `${Math.round(v * 100)}%`;
+    }
+
+    document.getElementById('chk-lunge-fade').checked = Boolean(this.settings.lungeDirections.fade);
+    document.getElementById('chk-lunge-center').checked = Boolean(this.settings.lungeDirections.center);
+    document.getElementById('chk-lunge-left').checked = Boolean(this.settings.lungeDirections.left);
+    document.getElementById('chk-lunge-right').checked = Boolean(this.settings.lungeDirections.right);
+    document.getElementById('chk-lunge-top').checked = Boolean(this.settings.lungeDirections.top);
+    document.getElementById('chk-lunge-bottom').checked = Boolean(this.settings.lungeDirections.bottom);
+
+    document.getElementById('range-lunge-chance').value = this.settings.lungeChance;
+    document.getElementById('val-lunge-chance').textContent = `${this.settings.lungeChance}%`;
+
+    document.getElementById('range-lunge-scale').value = this.settings.maxLungeScale;
+    document.getElementById('val-lunge-scale').textContent = `${this.settings.maxLungeScale}x`;
+
+    document.getElementById('range-dark-threshold').value = this.settings.darkThreshold;
+    document.getElementById('val-dark-threshold').textContent = this.settings.darkThreshold;
+    document.getElementById('select-idle-motion').value = this.settings.idleMotion || 'pulse';
+
+    document.getElementById('input-target-ghosts').value = this.settings.multiplayer.targetGhostCount;
+    document.getElementById('input-time-limit').value = this.settings.multiplayer.timeLimitSec;
+    document.getElementById('input-blind-zone').value = this.settings.multiplayer.blindZoneMeters;
+
+    const fbCfg = loadFirebaseConfig();
+    document.getElementById('input-firebase-config').value = fbCfg ? JSON.stringify(fbCfg, null, 2) : '';
+
+    await this._syncMediaStatus();
+  }
+
+  async _syncMediaStatus() {
+    for (const k of ['whisper', 'laugh', 'static']) {
+      const has = await loadMediaItem(`audio_${k}`);
+      document.getElementById(`status-audio-${k}`).textContent = has
+        ? 'ใช้ไฟล์ที่อัปโหลด'
+        : 'ค่าเริ่มต้น (สังเคราะห์)';
+    }
+
+    const shadows = (await loadMediaItem('img_shadows')) || [];
+    document.getElementById('status-img-shadows').textContent = shadows.length
+      ? `อัปโหลดแล้ว ${shadows.length} รูป`
+      : 'ใช้ค่าเริ่มต้น';
+    this._renderThumbStrip('preview-shadows', shadows);
+
+    const eyes = (await loadMediaItem('img_eyes')) || [];
+    document.getElementById('status-img-eyes').textContent = eyes.length
+      ? `อัปโหลดแล้ว ${eyes.length} รูป`
+      : 'ใช้ค่าเริ่มต้น';
+    this._renderThumbStrip('preview-eyes', eyes);
+  }
+
+  _renderThumbStrip(stripId, urls) {
+    const strip = document.getElementById(stripId);
+    strip.innerHTML = '';
+    urls.forEach((src) => {
+      const img = document.createElement('img');
+      img.src = src;
+      strip.appendChild(img);
+    });
+  }
+}

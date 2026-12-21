@@ -1,0 +1,261 @@
+import { loadMediaItem } from './config.js';
+
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.muted = false;
+    this.settings = null;
+    this.customBuffers = {
+      whisper: null,
+      laugh: null,
+      static: null,
+    };
+    this.lastWhisperAt = 0;
+    this.lastStaticAt = 0;
+  }
+
+  setSettings(settings) {
+    this.settings = settings;
+  }
+
+  async unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : 1;
+      this.masterGain.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      await this.ctx.resume();
+    }
+    await this.reloadCustomBuffers();
+  }
+
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.03);
+    }
+    return this.muted;
+  }
+
+  isMuted() {
+    return this.muted;
+  }
+
+  async reloadCustomBuffers() {
+    if (!this.ctx) return;
+    for (const key of ['whisper', 'laugh', 'static']) {
+      try {
+        const arrBuf = await loadMediaItem(`audio_${key}`);
+        if (arrBuf) {
+          // slice(0) because decodeAudioData detaches the buffer
+          this.customBuffers[key] = await this.ctx.decodeAudioData(arrBuf.slice(0));
+        } else {
+          this.customBuffers[key] = null;
+        }
+      } catch {
+        this.customBuffers[key] = null;
+      }
+    }
+  }
+
+  _createPannedGain(pan = 0, volume = 0.8) {
+    const clampedPan = Math.max(-1, Math.min(1, pan));
+    const gain = this.ctx.createGain();
+    gain.gain.value = volume;
+
+    if (typeof this.ctx.createStereoPanner === 'function') {
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = clampedPan;
+      gain.connect(panner);
+      panner.connect(this.masterGain);
+    } else {
+      gain.connect(this.masterGain);
+    }
+    return gain;
+  }
+
+  _playCustomBuffer(buffer, pan, volume) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const gain = this._createPannedGain(pan, volume);
+    src.connect(gain);
+    src.start();
+    return src;
+  }
+
+  playWhisper(pan = 0) {
+    if (!this.ctx) return;
+    const now = performance.now();
+    if (now - this.lastWhisperAt < 1800) return;
+    this.lastWhisperAt = now;
+
+    const vol = this.settings?.volumes?.whisper ?? 0.8;
+    if (vol <= 0.01) return;
+
+    if (this.customBuffers.whisper) {
+      this._playCustomBuffer(this.customBuffers.whisper, pan, vol);
+      return;
+    }
+
+    // Procedural eerie breathy whisper
+    const t = this.ctx.currentTime;
+    const dur = 1.35;
+    const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+    const noiseBuf = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.45;
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = noiseBuf;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(950, t);
+    filter.frequency.exponentialRampToValueAtTime(1950, t + 0.6);
+    filter.frequency.exponentialRampToValueAtTime(780, t + dur);
+    filter.Q.value = 4.5;
+
+    const env = this._createPannedGain(pan, 0.001);
+    env.gain.setValueAtTime(0.001, t);
+    env.gain.linearRampToValueAtTime(vol * 0.65, t + 0.25);
+    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    src.connect(filter);
+    filter.connect(env);
+    src.start(t);
+    src.stop(t + dur);
+  }
+
+  playStatic(pan = 0, intensity = 0.5) {
+    if (!this.ctx) return;
+    const now = performance.now();
+    if (now - this.lastStaticAt < 900) return;
+    this.lastStaticAt = now;
+
+    const vol = (this.settings?.volumes?.static ?? 0.5) * Math.max(0.25, Math.min(1, intensity));
+    if (vol <= 0.01) return;
+
+    if (this.customBuffers.static) {
+      this._playCustomBuffer(this.customBuffers.static, pan, vol);
+      return;
+    }
+
+    const t = this.ctx.currentTime;
+    const dur = 0.45;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      ch[i] = Math.random() > 0.72 ? (Math.random() * 2 - 1) * 0.7 : (Math.random() * 2 - 1) * 0.12;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1600;
+
+    const env = this._createPannedGain(pan, vol * 0.35);
+    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    src.connect(hp);
+    hp.connect(env);
+    src.start(t);
+    src.stop(t + dur);
+  }
+
+  playGhostLaugh(pan = 0) {
+    if (!this.ctx) return;
+    const vol = this.settings?.volumes?.laugh ?? 0.9;
+    if (vol <= 0.01) return;
+
+    if (this.customBuffers.laugh) {
+      this._playCustomBuffer(this.customBuffers.laugh, pan, vol);
+      return;
+    }
+
+    // Procedural eerie female-register haunting laugh cadence
+    const t = this.ctx.currentTime;
+    const notes = [690, 620, 560, 500, 440];
+    notes.forEach((freq, idx) => {
+      const start = t + idx * 0.19;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.84, start + 0.16);
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1100;
+      filter.Q.value = 3;
+
+      const env = this._createPannedGain(pan, 0.001);
+      env.gain.setValueAtTime(0.001, start);
+      env.gain.linearRampToValueAtTime(vol * 0.45, start + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.001, start + 0.17);
+
+      osc.connect(filter);
+      filter.connect(env);
+      osc.start(start);
+      osc.stop(start + 0.18);
+    });
+  }
+
+  playShutter() {
+    if (!this.ctx) return;
+    const vol = this.settings?.volumes?.sfx ?? 0.85;
+    if (vol <= 0.01) return;
+
+    const t = this.ctx.currentTime;
+    // Mechanical click burst
+    const len = Math.floor(this.ctx.sampleRate * 0.12);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2400;
+
+    const gain = this._createPannedGain(0, vol);
+    src.connect(bp);
+    bp.connect(gain);
+    src.start(t);
+
+    // Subtle film advance whirr
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(180, t + 0.08);
+    osc.frequency.linearRampToValueAtTime(320, t + 0.22);
+    const whirrGain = this._createPannedGain(0, vol * 0.12);
+    whirrGain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    osc.connect(whirrGain);
+    osc.start(t + 0.08);
+    osc.stop(t + 0.25);
+  }
+
+  async testPan(category, pan) {
+    await this.unlock();
+    if (category === 'whisper') {
+      this.lastWhisperAt = 0;
+      this.playWhisper(pan);
+    } else if (category === 'laugh') {
+      this.playGhostLaugh(pan);
+    } else if (category === 'static') {
+      this.lastStaticAt = 0;
+      this.playStatic(pan, 0.9);
+    }
+  }
+}
+
+export const audioEngine = new AudioEngine();
