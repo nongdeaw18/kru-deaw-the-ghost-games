@@ -222,12 +222,30 @@ class PhantomLensApp {
 
     if (!isDarkEnough) {
       this.darkDwellMs = 0;
-      const luxHint =
+      const sb = this.settings.sensorBanner || {};
+      const prefix = (sb.prefix ?? 'สว่างเกินไป').trim();
+      const parenLabel = (sb.parenLabel ?? 'ผีอยู่ห่างจากคุณ').trim();
+      const suffix = (sb.suffix ?? 'ต้องปิดไฟหรืออยู่ในที่มืด').trim();
+
+      const numVal =
         sensorManager.hasLightSensor && sensorManager.lux !== null
-          ? ` | เซนเซอร์: ${Math.round(sensorManager.lux)} lux`
-          : '';
-      warnEl.textContent = `สว่างเกินไป (แสง ${Math.round(analysis.avgLum)}${luxHint}) — ต้องปิดไฟหรืออยู่ในที่มืด`;
-      warnEl.classList.remove('hidden');
+          ? Math.round(sensorManager.lux)
+          : Math.round(analysis.avgLum);
+
+      const parts = [];
+      if (prefix) parts.push(prefix);
+      if (parenLabel) parts.push(`(${parenLabel} ${numVal})`);
+      else if (prefix || suffix) parts.push(`(${numVal})`);
+      const head = parts.join(' ');
+      const fullText = head && suffix ? `${head} — ${suffix}` : head || suffix;
+
+      if (fullText) {
+        warnEl.textContent = fullText;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
       lockRing.classList.remove('locked');
       this.soloSpawnedAt = 0;
       this.ghostEngine.hide(true);

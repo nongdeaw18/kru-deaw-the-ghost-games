@@ -207,6 +207,18 @@ export class DashboardController {
       this._persistSettings();
     });
 
+    const bindBannerInput = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        if (!this.settings.sensorBanner) this.settings.sensorBanner = {};
+        this.settings.sensorBanner[key] = el.value;
+        this._persistSettings();
+      });
+    };
+    bindBannerInput('input-sensor-prefix', 'prefix');
+    bindBannerInput('input-sensor-paren', 'parenLabel');
+    bindBannerInput('input-sensor-suffix', 'suffix');
+
     const motionEl = document.getElementById('select-idle-motion');
     motionEl.addEventListener('change', () => {
       this.settings.idleMotion = motionEl.value;
@@ -286,6 +298,11 @@ export class DashboardController {
     document.getElementById('range-spawn-delay-min').value = delayMin;
     document.getElementById('val-spawn-delay-min').textContent = `${delayMin} นาที`;
     document.getElementById('select-idle-motion').value = this.settings.idleMotion || 'pulse';
+
+    const sb = this.settings.sensorBanner || {};
+    document.getElementById('input-sensor-prefix').value = sb.prefix ?? 'สว่างเกินไป';
+    document.getElementById('input-sensor-paren').value = sb.parenLabel ?? 'ผีอยู่ห่างจากคุณ';
+    document.getElementById('input-sensor-suffix').value = sb.suffix ?? 'ต้องปิดไฟหรืออยู่ในที่มืด';
 
     document.getElementById('input-target-ghosts').value = this.settings.multiplayer.targetGhostCount;
     document.getElementById('input-time-limit').value = this.settings.multiplayer.timeLimitSec;

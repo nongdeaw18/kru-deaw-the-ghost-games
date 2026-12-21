@@ -59,6 +59,11 @@ export const DEFAULT_SETTINGS = {
   darkThreshold: 25, // 0-255 strict darkness threshold
   spawnDelayMinutes: 0, // minutes after game start before ghost can appear (0 = 1.5s warmup)
   idleMotion: 'pulse', // 'pulse' | 'float' | 'flicker'
+  sensorBanner: {
+    prefix: 'สว่างเกินไป',
+    parenLabel: 'ผีอยู่ห่างจากคุณ',
+    suffix: 'ต้องปิดไฟหรืออยู่ในที่มืด',
+  },
   multiplayer: {
     targetGhostCount: 4,
     timeLimitSec: 180,
@@ -76,6 +81,7 @@ export function loadSettings() {
       ...parsed,
       volumes: { ...DEFAULT_SETTINGS.volumes, ...(parsed.volumes || {}) },
       lungeDirections: { ...DEFAULT_SETTINGS.lungeDirections, ...(parsed.lungeDirections || {}) },
+      sensorBanner: { ...DEFAULT_SETTINGS.sensorBanner, ...(parsed.sensorBanner || {}) },
       multiplayer: { ...DEFAULT_SETTINGS.multiplayer, ...(parsed.multiplayer || {}) },
     };
   } catch {
