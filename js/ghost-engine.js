@@ -151,18 +151,28 @@ export class GhostEngine {
     }
   }
 
-  showInCell(col, row, idleMotion = 'pulse') {
+  showInCell(col, row, idleMotion = 'fade') {
     if (this.isLunging) return;
+    const wasHidden = !this.visible || this.entityEl.classList.contains('hidden');
     this.visible = true;
-    this.xPct = (col + 0.5) * 33.33;
-    this.yPct = (row + 0.5) * 33.33;
-    this.entityEl.style.left = `${this.xPct}%`;
-    this.entityEl.style.top = `${this.yPct}%`;
-    const wasHidden = this.entityEl.classList.contains('hidden');
-    this.entityEl.classList.remove('hidden', 'motion-fade', 'motion-float', 'motion-flicker');
-    if (idleMotion === 'fade' && wasHidden) this.entityEl.classList.add('motion-fade');
-    if (idleMotion === 'float') this.entityEl.classList.add('motion-float');
-    if (idleMotion === 'flicker') this.entityEl.classList.add('motion-flicker');
+
+    // Set position only when first appearing so it never jitters between 3x3 cells
+    if (wasHidden) {
+      const dir = this.activeProfile?.lungeDir;
+      if (dir === 'center' || dir === 'fade') {
+        this.xPct = 50;
+        this.yPct = 50;
+      } else {
+        this.xPct = (col + 0.5) * 33.33;
+        this.yPct = (row + 0.5) * 33.33;
+      }
+      this.entityEl.style.left = `${this.xPct}%`;
+      this.entityEl.style.top = `${this.yPct}%`;
+      this.entityEl.classList.remove('hidden', 'motion-fade', 'motion-float', 'motion-flicker');
+      if (idleMotion === 'fade') this.entityEl.classList.add('motion-fade');
+      else if (idleMotion === 'float') this.entityEl.classList.add('motion-float');
+      else if (idleMotion === 'flicker') this.entityEl.classList.add('motion-flicker');
+    }
   }
 
   hide(force = false) {

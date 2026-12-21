@@ -1,6 +1,6 @@
 export const ADMIN_PIN = '12345';
 
-const SETTINGS_KEY = 'phantom_lens_settings_v3';
+const SETTINGS_KEY = 'phantom_lens_settings_v4';
 const FIREBASE_KEY = 'phantom_lens_firebase_v1';
 const SCORES_KEY = 'kru_deaw_ghost_scores_v1';
 const DB_NAME = 'phantom_lens_media_db';
@@ -58,14 +58,14 @@ export const DEFAULT_SETTINGS = {
   maxLungeScale: 1.8, // 1.2 - 2.4
   darkThreshold: 25, // 0-255 strict darkness threshold
   spawnDelayMinutes: 0, // minutes after game start before ghost can appear (0 = 1.5s warmup)
-  idleMotion: 'pulse', // 'pulse' | 'float' | 'flicker'
+  idleMotion: 'fade', // 'fade' | 'pulse' | 'float' | 'flicker'
   selectedGhostId: 'ghost_1',
   ghostProfiles: [
     {
       id: 'ghost_1',
       name: 'ผีตัวที่ 1',
       idleMotion: 'fade',
-      lungeDir: 'left',
+      lungeDir: 'fade',
       lungeChance: 45,
       maxLungeScale: 1.8,
       shadowIndex: -1,
@@ -74,7 +74,7 @@ export const DEFAULT_SETTINGS = {
     {
       id: 'ghost_2',
       name: 'ผีตัวที่ 2',
-      idleMotion: 'float',
+      idleMotion: 'fade',
       lungeDir: 'center',
       lungeChance: 55,
       maxLungeScale: 2.0,
