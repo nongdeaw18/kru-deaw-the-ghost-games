@@ -21,6 +21,15 @@ export class GhostEngine {
     this.darkHoldMs = 0;
     this.isLunging = false;
     this.lastLungeAt = 0;
+    this.activeProfile = null;
+  }
+
+  applyProfile(profile) {
+    this.activeProfile = profile || null;
+    if (profile?.maxLungeScale) {
+      document.documentElement.style.setProperty('--lunge-scale', String(profile.maxLungeScale));
+    }
+    this.pickRandomVariant(profile?.shadowIndex ?? -1, profile?.eyesIndex ?? -1);
   }
 
   async reloadCustomSprites() {
@@ -31,9 +40,13 @@ export class GhostEngine {
     this.pickRandomVariant();
   }
 
-  pickRandomVariant() {
+  pickRandomVariant(shadowIdx = -1, eyesIdx = -1) {
     if (this.customShadows.length > 0) {
-      const src = this.customShadows[Math.floor(Math.random() * this.customShadows.length)];
+      const idx =
+        shadowIdx >= 0 && shadowIdx < this.customShadows.length
+          ? shadowIdx
+          : Math.floor(Math.random() * this.customShadows.length);
+      const src = this.customShadows[idx];
       this.shadowImgEl.src = src;
       this.shadowImgEl.classList.remove('hidden');
       this.defaultShadowEl.classList.add('hidden');
@@ -46,7 +59,11 @@ export class GhostEngine {
     }
 
     if (this.customEyes.length > 0) {
-      const src = this.customEyes[Math.floor(Math.random() * this.customEyes.length)];
+      const idx =
+        eyesIdx >= 0 && eyesIdx < this.customEyes.length
+          ? eyesIdx
+          : Math.floor(Math.random() * this.customEyes.length);
+      const src = this.customEyes[idx];
       this.eyesImgEl.src = src;
       this.eyesImgEl.classList.remove('hidden');
       this.defaultEyesEl.classList.add('hidden');
@@ -101,7 +118,7 @@ export class GhostEngine {
     if (this.darkHoldMs < 2200) return false;
 
     this.darkHoldMs = 0;
-    const chance = (settings.lungeChance ?? 45) / 100;
+    const chance = ((this.activeProfile?.lungeChance ?? settings.lungeChance) ?? 45) / 100;
     if (Math.random() > chance) return false;
 
     const dirs = settings.lungeDirections || {};

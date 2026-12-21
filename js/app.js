@@ -204,7 +204,8 @@ class PhantomLensApp {
       this.selectedMode === 'multi' && this.roomData?.status === 'placing';
 
     if (isExorcistPlacing) {
-      this.ghostEngine.hide();
+      this.ghostEngine.hide(true);
+      audioEngine.setLightBlocked(true);
       warnEl.classList.toggle('hidden', analysis.minLum <= this.settings.darkThreshold);
       warnEl.textContent = 'แนะนำให้เดินหามุมมืดเพื่อซ่อนผี';
       return;
@@ -272,18 +273,38 @@ class PhantomLensApp {
     if (this.selectedMode === 'multi' && this.roomData?.status === 'hunting') {
       const blindZone = this.roomData.matchConfig?.blindZoneMeters || 4;
       if (!this.nearestGhost || this.nearestDist > Math.max(blindZone + 3, 8)) {
-        this.ghostEngine.hide();
+        this.ghostEngine.hide(true);
+        audioEngine.setLightBlocked(true);
         lockRing.classList.remove('locked');
         return;
       }
     }
 
-    // Show red eyes & shadow in darkest 3x3 zone
+    audioEngine.setLightBlocked(false);
+    warnEl.classList.add('hidden');
+
+    // Show red eyes & shadow in darkest 3x3 zone using selected Ghost Profile
     if (!this.ghostEngine.visible) {
       this.soloGhostDistMeters = Number((2 + Math.random() * 10).toFixed(1));
       this.soloSpawnedAt = Date.now();
+      if (this.selectedMode === 'multi' && this.nearestGhost) {
+        this.ghostEngine.applyProfile({
+          name: this.nearestGhost.ghostName,
+          idleMotion: this.nearestGhost.idleMotion,
+          lungeDir: this.nearestGhost.lungeDir,
+          shadowIndex: this.nearestGhost.shadowIndex,
+          eyesIndex: this.nearestGhost.eyesIndex,
+          maxLungeScale: this.settings.maxLungeScale,
+          lungeChance: this.settings.lungeChance,
+        });
+      } else {
+        const list = this.settings.ghostProfiles || [];
+        const picked = list[Math.floor(Math.random() * list.length)] || null;
+        this.ghostEngine.applyProfile(picked);
+      }
     }
-    this.ghostEngine.showInCell(analysis.darkestCol, analysis.darkestRow, this.settings.idleMotion);
+    const activeMotion = this.ghostEngine.activeProfile?.idleMotion || this.settings.idleMotion;
+    this.ghostEngine.showInCell(analysis.darkestCol, analysis.darkestRow, activeMotion);
     lockRing.classList.toggle('locked', analysis.darkestIndex === 4);
 
     // Solo timeout penalty if ghost stays uncaptured for > 18s
@@ -314,7 +335,7 @@ class PhantomLensApp {
     const forcedDir =
       this.selectedMode === 'multi' && this.nearestGhost
         ? this.nearestGhost.lungeDir
-        : 'random';
+        : this.ghostEngine.activeProfile?.lungeDir || 'random';
     this.ghostEngine.maybeTriggerLunge(this.settings, dt, forcedDir);
   }
 
@@ -362,10 +383,11 @@ class PhantomLensApp {
     const desc = document.getElementById('polaroid-desc');
 
     if (captured) {
+      const caughtName = this.ghostEngine.activeProfile?.name || 'วิญญาณ';
       stamp.textContent = 'GHOST CAPTURED';
       stamp.style.borderColor = '#dc2626';
       stamp.style.color = '#dc2626';
-      title.textContent = 'ถ่ายติดวิญญาณ!';
+      title.textContent = `ถ่ายติด: ${caughtName}!`;
       audioEngine.playGhostLaugh(0);
 
       // Calculate score from darkness & distance
@@ -628,6 +650,24 @@ class PhantomLensApp {
     const btnPlace = document.getElementById('btn-place-ghost');
     btnPlace.disabled = myCount >= perExorcist;
     btnPlace.textContent = myCount >= perExorcist ? 'ปักครบโควตาแล้ว' : 'ปักผีตรงนี้';
+
+    const profileSel = document.getElementById('select-place-ghost-profile');
+    const lungeSel = document.getElementById('select-place-lunge');
+    const list = this.settings.ghostProfiles || [];
+    profileSel.innerHTML = '';
+    list.forEach((g) => {
+      const opt = document.createElement('option');
+      opt.value = g.id;
+      opt.textContent = g.name;
+      profileSel.appendChild(opt);
+    });
+    if (list[0]) {
+      lungeSel.value = list[0].lungeDir || 'random';
+    }
+    profileSel.onchange = () => {
+      const p = list.find((g) => g.id === profileSel.value);
+      if (p) lungeSel.value = p.lungeDir || 'random';
+    };
   }
 
   async _handleExorcistPlaceGhost() {
@@ -637,17 +677,25 @@ class PhantomLensApp {
       return;
     }
 
+    const profileId = document.getElementById('select-place-ghost-profile').value;
+    const list = this.settings.ghostProfiles || [];
+    const profile = list.find((g) => g.id === profileId) || list[0];
     const lungeDir = document.getElementById('select-place-lunge').value;
+
     await firebaseService.placeGhost(
       {
         lat: this.sensorState.lat,
         lng: this.sensorState.lng,
         heading: this.sensorState.heading,
         lungeDir,
+        ghostName: profile?.name || 'วิญญาณ',
+        idleMotion: profile?.idleMotion || this.settings.idleMotion,
+        shadowIndex: profile?.shadowIndex ?? -1,
+        eyesIndex: profile?.eyesIndex ?? -1,
       },
       this.roomData
     );
-    this.showToast('ปักผีสำเร็จ!');
+    this.showToast(`ปัก "${profile?.name || 'ผี'}" สำเร็จ!`);
   }
 
   // ==================== HUNTER HUD & BLIND ZONE ====================
@@ -775,7 +823,7 @@ class PhantomLensApp {
 
       li.innerHTML = `
         <div class="monitor-ghost-meta">
-          <strong>ผีตัวที่ #${idx + 1} ${isMine ? '(ของคุณ)' : `(${ownerName})`}</strong>
+          <strong>${g.ghostName || `ผีตัวที่ #${idx + 1}`} ${isMine ? '(ของคุณ)' : `(${ownerName})`}</strong>
           <small>${g.captured ? 'ถูกถ่ายจับไปแล้ว' : 'ยังซ่อนตัวอยู่'}</small>
         </div>
       `;

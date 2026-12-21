@@ -182,7 +182,7 @@ class FirebaseService {
     });
   }
 
-  async placeGhost({ lat, lng, heading, lungeDir }, roomData) {
+  async placeGhost({ lat, lng, heading, lungeDir, ghostName, idleMotion, shadowIndex, eyesIndex }, roomData) {
     if (!this.roomCode) return;
     const ghostId = 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
     const ghostObj = {
@@ -191,7 +191,11 @@ class FirebaseService {
       lat,
       lng,
       heading: heading || 0,
+      ghostName: ghostName || 'วิญญาณ',
+      idleMotion: idleMotion || 'pulse',
       lungeDir: lungeDir || 'random',
+      shadowIndex: shadowIndex ?? -1,
+      eyesIndex: eyesIndex ?? -1,
       captured: false,
       placedAt: Date.now(),
     };

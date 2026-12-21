@@ -152,6 +152,88 @@ export class DashboardController {
   }
 
   _bindGameplayControls() {
+    const profileSel = document.getElementById('select-ghost-profile');
+    const nameInput = document.getElementById('input-ghost-name');
+    const dirSel = document.getElementById('select-ghost-lunge-dir');
+    const shadowIdxSel = document.getElementById('select-ghost-shadow-idx');
+    const eyesIdxSel = document.getElementById('select-ghost-eyes-idx');
+
+    const getSelectedProfile = () => {
+      const list = this.settings.ghostProfiles || [];
+      return list.find((g) => g.id === this.settings.selectedGhostId) || list[0];
+    };
+
+    profileSel.addEventListener('change', () => {
+      this.settings.selectedGhostId = profileSel.value;
+      this._persistSettings();
+      this._syncSelectedGhostUI();
+    });
+
+    document.getElementById('btn-add-ghost-profile').addEventListener('click', () => {
+      const list = this.settings.ghostProfiles || (this.settings.ghostProfiles = []);
+      const num = list.length + 1;
+      const newGhost = {
+        id: 'ghost_' + Date.now().toString(36),
+        name: `ผีตัวที่ ${num}`,
+        idleMotion: 'fade',
+        lungeDir: 'random',
+        lungeChance: 45,
+        maxLungeScale: 1.8,
+        shadowIndex: -1,
+        eyesIndex: -1,
+      };
+      list.push(newGhost);
+      this.settings.selectedGhostId = newGhost.id;
+      this._persistSettings();
+      this._syncGhostProfilesDropdown();
+      this._syncSelectedGhostUI();
+      this.showToast(`เพิ่ม "${newGhost.name}" แล้ว`);
+    });
+
+    document.getElementById('btn-del-ghost-profile').addEventListener('click', () => {
+      const list = this.settings.ghostProfiles || [];
+      if (list.length <= 1) {
+        this.showToast('ต้องมีผีอย่างน้อย 1 ตัว');
+        return;
+      }
+      const idx = list.findIndex((g) => g.id === this.settings.selectedGhostId);
+      if (idx >= 0) list.splice(idx, 1);
+      this.settings.selectedGhostId = list[0].id;
+      this._persistSettings();
+      this._syncGhostProfilesDropdown();
+      this._syncSelectedGhostUI();
+      this.showToast('ลบผีที่เลือกแล้ว');
+    });
+
+    nameInput.addEventListener('input', () => {
+      const p = getSelectedProfile();
+      if (!p) return;
+      p.name = nameInput.value || 'ผี';
+      this._persistSettings();
+      this._syncGhostProfilesDropdown();
+    });
+
+    dirSel.addEventListener('change', () => {
+      const p = getSelectedProfile();
+      if (!p) return;
+      p.lungeDir = dirSel.value;
+      this._persistSettings();
+    });
+
+    shadowIdxSel.addEventListener('change', () => {
+      const p = getSelectedProfile();
+      if (!p) return;
+      p.shadowIndex = Number(shadowIdxSel.value);
+      this._persistSettings();
+    });
+
+    eyesIdxSel.addEventListener('change', () => {
+      const p = getSelectedProfile();
+      if (!p) return;
+      p.eyesIndex = Number(eyesIdxSel.value);
+      this._persistSettings();
+    });
+
     const volKeys = ['whisper', 'laugh', 'static', 'sfx'];
     volKeys.forEach((k) => {
       const slider = document.getElementById(`vol-${k}`);
@@ -182,6 +264,9 @@ export class DashboardController {
     const chanceEl = document.getElementById('range-lunge-chance');
     chanceEl.addEventListener('input', () => {
       this.settings.lungeChance = Number(chanceEl.value);
+      const list = this.settings.ghostProfiles || [];
+      const p = list.find((g) => g.id === this.settings.selectedGhostId) || list[0];
+      if (p) p.lungeChance = Number(chanceEl.value);
       document.getElementById('val-lunge-chance').textContent = `${chanceEl.value}%`;
       this._persistSettings();
     });
@@ -189,6 +274,9 @@ export class DashboardController {
     const scaleEl = document.getElementById('range-lunge-scale');
     scaleEl.addEventListener('input', () => {
       this.settings.maxLungeScale = Number(scaleEl.value);
+      const list = this.settings.ghostProfiles || [];
+      const p = list.find((g) => g.id === this.settings.selectedGhostId) || list[0];
+      if (p) p.maxLungeScale = Number(scaleEl.value);
       document.getElementById('val-lunge-scale').textContent = `${scaleEl.value}x`;
       this._persistSettings();
     });
@@ -222,6 +310,9 @@ export class DashboardController {
     const motionEl = document.getElementById('select-idle-motion');
     motionEl.addEventListener('change', () => {
       this.settings.idleMotion = motionEl.value;
+      const list = this.settings.ghostProfiles || [];
+      const p = list.find((g) => g.id === this.settings.selectedGhostId) || list[0];
+      if (p) p.idleMotion = motionEl.value;
       this._persistSettings();
     });
   }
@@ -312,6 +403,57 @@ export class DashboardController {
     document.getElementById('input-firebase-config').value = fbCfg ? JSON.stringify(fbCfg, null, 2) : '';
 
     await this._syncMediaStatus();
+    this._syncGhostProfilesDropdown();
+    this._syncSelectedGhostUI();
+  }
+
+  _syncGhostProfilesDropdown() {
+    const sel = document.getElementById('select-ghost-profile');
+    const list = this.settings.ghostProfiles || [];
+    sel.innerHTML = '';
+    list.forEach((g) => {
+      const opt = document.createElement('option');
+      opt.value = g.id;
+      opt.textContent = g.name;
+      sel.appendChild(opt);
+    });
+    if (this.settings.selectedGhostId) {
+      sel.value = this.settings.selectedGhostId;
+    }
+  }
+
+  _syncSelectedGhostUI() {
+    const list = this.settings.ghostProfiles || [];
+    const p = list.find((g) => g.id === this.settings.selectedGhostId) || list[0];
+    if (!p) return;
+
+    document.getElementById('input-ghost-name').value = p.name || '';
+    document.getElementById('select-ghost-lunge-dir').value = p.lungeDir || 'random';
+    document.getElementById('select-idle-motion').value = p.idleMotion || 'pulse';
+    document.getElementById('range-lunge-chance').value = p.lungeChance ?? 45;
+    document.getElementById('val-lunge-chance').textContent = `${p.lungeChance ?? 45}%`;
+    document.getElementById('range-lunge-scale').value = p.maxLungeScale ?? 1.8;
+    document.getElementById('val-lunge-scale').textContent = `${p.maxLungeScale ?? 1.8}x`;
+
+    const shadowSel = document.getElementById('select-ghost-shadow-idx');
+    shadowSel.innerHTML = '<option value="-1">สุ่ม / ค่าเริ่มต้น</option>';
+    (this.ghostEngine.customShadows || []).forEach((_, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `รูปเงาที่ #${idx + 1}`;
+      shadowSel.appendChild(opt);
+    });
+    shadowSel.value = String(p.shadowIndex ?? -1);
+
+    const eyesSel = document.getElementById('select-ghost-eyes-idx');
+    eyesSel.innerHTML = '<option value="-1">สุ่ม / ค่าเริ่มต้น</option>';
+    (this.ghostEngine.customEyes || []).forEach((_, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `รูปดวงตาที่ #${idx + 1}`;
+      eyesSel.appendChild(opt);
+    });
+    eyesSel.value = String(p.eyesIndex ?? -1);
   }
 
   async _syncMediaStatus() {

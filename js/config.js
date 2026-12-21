@@ -59,6 +59,29 @@ export const DEFAULT_SETTINGS = {
   darkThreshold: 25, // 0-255 strict darkness threshold
   spawnDelayMinutes: 0, // minutes after game start before ghost can appear (0 = 1.5s warmup)
   idleMotion: 'pulse', // 'pulse' | 'float' | 'flicker'
+  selectedGhostId: 'ghost_1',
+  ghostProfiles: [
+    {
+      id: 'ghost_1',
+      name: 'ผีตัวที่ 1',
+      idleMotion: 'fade',
+      lungeDir: 'left',
+      lungeChance: 45,
+      maxLungeScale: 1.8,
+      shadowIndex: -1,
+      eyesIndex: -1,
+    },
+    {
+      id: 'ghost_2',
+      name: 'ผีตัวที่ 2',
+      idleMotion: 'float',
+      lungeDir: 'center',
+      lungeChance: 55,
+      maxLungeScale: 2.0,
+      shadowIndex: -1,
+      eyesIndex: -1,
+    },
+  ],
   sensorBanner: {
     prefix: 'สว่างเกินไป',
     parenLabel: 'ผีอยู่ห่างจากคุณ',
@@ -81,6 +104,10 @@ export function loadSettings() {
       ...parsed,
       volumes: { ...DEFAULT_SETTINGS.volumes, ...(parsed.volumes || {}) },
       lungeDirections: { ...DEFAULT_SETTINGS.lungeDirections, ...(parsed.lungeDirections || {}) },
+      ghostProfiles:
+        Array.isArray(parsed.ghostProfiles) && parsed.ghostProfiles.length > 0
+          ? parsed.ghostProfiles
+          : structuredClone(DEFAULT_SETTINGS.ghostProfiles),
       sensorBanner: { ...DEFAULT_SETTINGS.sensorBanner, ...(parsed.sensorBanner || {}) },
       multiplayer: { ...DEFAULT_SETTINGS.multiplayer, ...(parsed.multiplayer || {}) },
     };

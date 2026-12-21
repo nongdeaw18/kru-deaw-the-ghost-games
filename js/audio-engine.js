@@ -54,10 +54,11 @@ class AudioEngine {
 
   setLightBlocked(blocked) {
     const next = Boolean(blocked);
-    if (this.lightBlocked === next) return;
     this.lightBlocked = next;
     if (this.lightGateGain && this.ctx) {
-      this.lightGateGain.gain.setTargetAtTime(next ? 0 : 1, this.ctx.currentTime, 0.02);
+      const t = this.ctx.currentTime;
+      this.lightGateGain.gain.cancelScheduledValues(t);
+      this.lightGateGain.gain.setValueAtTime(next ? 0 : 1, t);
     }
     if (next) {
       this.stopAll();

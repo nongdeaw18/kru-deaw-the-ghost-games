@@ -221,6 +221,7 @@
             <small id="exorcist-sensor-text">GPS: กำลังจับพิกัด... | ทิศ: --°</small>
           </div>
           <div class="place-options-row">
+            <select id="select-place-ghost-profile" class="compact-select" aria-label="เลือกผีที่จะปัก"></select>
             <select id="select-place-lunge" class="compact-select" aria-label="ทิศทางการพุ่ง">
               <option value="random">สุ่มทิศทางที่เปิดไว้</option>
               <option value="fade">ค่อยๆ เฟดขึ้นมา (Fade In)</option>
@@ -422,6 +423,37 @@
 
           <!-- TAB 2: GAMEPLAY & LUNGE -->
           <div id="tab-gameplay" class="dash-pane">
+            <h3>รายชื่อผี &amp; กำหนดพฤติกรรมเฉพาะตัว</h3>
+            <div class="media-box">
+              <div class="join-row">
+                <select id="select-ghost-profile" class="compact-select"></select>
+                <button id="btn-add-ghost-profile" class="btn-secondary" style="white-space:nowrap;">+ เพิ่มผี</button>
+                <button id="btn-del-ghost-profile" class="btn-ghost danger" style="white-space:nowrap;">ลบ</button>
+              </div>
+              <label class="field-label" for="input-ghost-name">ตั้งชื่อผี</label>
+              <input type="text" id="input-ghost-name" class="text-input" maxlength="28" placeholder="เช่น ผีตัวที่ 1" />
+              <label class="field-row">
+                <span>ทิศทางพุ่งเฉพาะของผีตัวนี้</span>
+                <select id="select-ghost-lunge-dir" class="compact-select" style="width: 170px;">
+                  <option value="random">สุ่มจากทิศทางที่เปิด</option>
+                  <option value="fade">ค่อยๆ เฟดขึ้นมา (Fade In)</option>
+                  <option value="center">พุ่งออกมาตรงกลาง</option>
+                  <option value="left">พุ่งออกมาทางซ้าย</option>
+                  <option value="right">พุ่งออกมาทางขวา</option>
+                  <option value="top">หย่อนลงมาจากขอบบน</option>
+                  <option value="bottom">ผุดขึ้นมาจากขอบล่าง</option>
+                </select>
+              </label>
+              <label class="field-row">
+                <span>เลือกรูปเงาผีเฉพาะตัว</span>
+                <select id="select-ghost-shadow-idx" class="compact-select" style="width: 170px;"></select>
+              </label>
+              <label class="field-row">
+                <span>เลือกรูปดวงตาเฉพาะตัว</span>
+                <select id="select-ghost-eyes-idx" class="compact-select" style="width: 170px;"></select>
+              </label>
+            </div>
+
             <h3>ตั้งค่าทิศทางการพุ่งของผี (เลือกได้ทีละทิศทางหรือหลายทิศทาง)</h3>
             <div class="toggle-list">
               <label class="toggle-row">
