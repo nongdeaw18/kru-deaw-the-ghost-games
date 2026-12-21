@@ -304,6 +304,15 @@ export class DashboardController {
       });
     });
 
+    ['whisper', 'laugh', 'static'].forEach((k) => {
+      const chk = document.getElementById(`chk-enable-${k}`);
+      chk.addEventListener('change', () => {
+        if (!this.settings.enabledAudio) this.settings.enabledAudio = {};
+        this.settings.enabledAudio[k] = chk.checked;
+        this._persistSettings();
+      });
+    });
+
     const chkShadow = document.getElementById('chk-show-shadow');
     chkShadow.addEventListener('change', () => {
       this.settings.showDefaultShadow = chkShadow.checked;
@@ -459,6 +468,10 @@ export class DashboardController {
       const v = this.settings.volumes[k];
       document.getElementById(`vol-${k}`).value = v;
       document.getElementById(`val-vol-${k}`).textContent = `${Math.round(v * 100)}%`;
+    }
+    for (const k of ['whisper', 'laugh', 'static']) {
+      const enabled = this.settings.enabledAudio?.[k] !== false;
+      document.getElementById(`chk-enable-${k}`).checked = enabled;
     }
 
     document.getElementById('chk-show-shadow').checked = this.settings.showDefaultShadow !== false;

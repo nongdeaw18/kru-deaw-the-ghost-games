@@ -8,6 +8,7 @@ class AudioEngine {
     this.muted = false;
     this.lightBlocked = false;
     this.activeSources = new Set();
+    this.activeNamed = { whisper: null, static: null };
     this.settings = null;
     this.customBuffers = {
       whisper: null,
@@ -75,6 +76,7 @@ class AudioEngine {
       }
     }
     this.activeSources.clear();
+    this.activeNamed = { whisper: null, static: null };
   }
 
   _trackSource(node) {
@@ -139,17 +141,25 @@ class AudioEngine {
 
   playWhisper(pan = 0) {
     if (!this.ctx || this.lightBlocked) return;
-    const now = performance.now();
-    if (now - this.lastWhisperAt < 1800) return;
-    this.lastWhisperAt = now;
-
+    if (this.settings?.enabledAudio?.whisper === false) return;
     const vol = this.settings?.volumes?.whisper ?? 0.8;
     if (vol <= 0.01) return;
 
     if (this.customBuffers.whisper) {
-      this._playCustomBuffer(this.customBuffers.whisper, pan, vol);
+      if (this.activeNamed.whisper) return; // Prevent overlapping long dark audio
+      const src = this._playCustomBuffer(this.customBuffers.whisper, pan, vol);
+      this.activeNamed.whisper = src;
+      const origEnded = src.onended;
+      src.onended = () => {
+        if (origEnded) origEnded();
+        if (this.activeNamed.whisper === src) this.activeNamed.whisper = null;
+      };
       return;
     }
+
+    const now = performance.now();
+    if (now - this.lastWhisperAt < 1800) return;
+    this.lastWhisperAt = now;
 
     // Procedural eerie breathy whisper
     const t = this.ctx.currentTime;
@@ -184,17 +194,25 @@ class AudioEngine {
 
   playStatic(pan = 0, intensity = 0.5) {
     if (!this.ctx || this.lightBlocked) return;
-    const now = performance.now();
-    if (now - this.lastStaticAt < 900) return;
-    this.lastStaticAt = now;
-
+    if (this.settings?.enabledAudio?.static === false) return;
     const vol = (this.settings?.volumes?.static ?? 0.5) * Math.max(0.25, Math.min(1, intensity));
     if (vol <= 0.01) return;
 
     if (this.customBuffers.static) {
-      this._playCustomBuffer(this.customBuffers.static, pan, vol);
+      if (this.activeNamed.static) return;
+      const src = this._playCustomBuffer(this.customBuffers.static, pan, vol);
+      this.activeNamed.static = src;
+      const origEnded = src.onended;
+      src.onended = () => {
+        if (origEnded) origEnded();
+        if (this.activeNamed.static === src) this.activeNamed.static = null;
+      };
       return;
     }
+
+    const now = performance.now();
+    if (now - this.lastStaticAt < 900) return;
+    this.lastStaticAt = now;
 
     const t = this.ctx.currentTime;
     const dur = 0.45;
@@ -222,6 +240,7 @@ class AudioEngine {
 
   playGhostLaugh(pan = 0) {
     if (!this.ctx || this.lightBlocked) return;
+    if (this.settings?.enabledAudio?.laugh === false) return;
     const vol = this.settings?.volumes?.laugh ?? 0.9;
     if (vol <= 0.01) return;
 

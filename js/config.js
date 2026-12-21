@@ -46,6 +46,11 @@ export const DEFAULT_SETTINGS = {
     static: 0.5,
     sfx: 0.85,
   },
+  enabledAudio: {
+    whisper: true,
+    laugh: true,
+    static: true,
+  },
   lungeDirections: {
     fade: true,
     center: true,
@@ -106,6 +111,7 @@ export function loadSettings() {
       ...DEFAULT_SETTINGS,
       ...parsed,
       volumes: { ...DEFAULT_SETTINGS.volumes, ...(parsed.volumes || {}) },
+      enabledAudio: { ...DEFAULT_SETTINGS.enabledAudio, ...(parsed.enabledAudio || {}) },
       lungeDirections: { ...DEFAULT_SETTINGS.lungeDirections, ...(parsed.lungeDirections || {}) },
       ghostProfiles:
         Array.isArray(parsed.ghostProfiles) && parsed.ghostProfiles.length > 0
