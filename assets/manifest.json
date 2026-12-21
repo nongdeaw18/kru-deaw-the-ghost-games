@@ -13,7 +13,7 @@
     },
     "ghost_2": {
       "type": "image",
-      "src": ""
+      "src": "assets/ghosts/thai_ghost.gif"
     }
   }
 }

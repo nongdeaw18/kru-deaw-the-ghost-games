@@ -147,6 +147,7 @@
         <div id="ghost-layer" class="ghost-layer">
           <div id="ghost-entity" class="ghost-entity hidden">
             <video id="ghost-clip-video" class="ghost-clip-video hidden" autoplay loop muted playsinline></video>
+            <canvas id="ghost-gif-canvas" class="ghost-clip-video hidden"></canvas>
             <img id="ghost-shadow-img" class="ghost-shadow-img hidden" alt="" />
             <div id="ghost-default-shadow" class="ghost-default-shadow"></div>
             <img id="ghost-eyes-img" class="ghost-eyes-img hidden" alt="" />
@@ -529,6 +530,11 @@
                 <span>ระยะขยายสูงสุดตอนพุ่ง (Scale)</span>
                 <input type="range" id="range-lunge-scale" min="1.2" max="2.4" step="0.1" />
                 <span id="val-lunge-scale">1.8x</span>
+              </label>
+              <label class="slider-row">
+                <span>ความเร็วภาพ GIF / คลิปผี (สโลว์–เร็ว)</span>
+                <input type="range" id="range-ghost-speed" min="0.25" max="3" step="0.25" />
+                <span id="val-ghost-speed">1.0x</span>
               </label>
               <label class="slider-row">
                 <span>เกณฑ์ความมืด (ค่ายิ่งต่ำยิ่งต้องมืดมาก)</span>

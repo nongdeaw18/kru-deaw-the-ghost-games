@@ -5,6 +5,8 @@ export class GhostEngine {
   constructor() {
     this.entityEl = document.getElementById('ghost-entity');
     this.clipVideoEl = document.getElementById('ghost-clip-video');
+    this.gifCanvasEl = document.getElementById('ghost-gif-canvas');
+    this.gifCtx = this.gifCanvasEl?.getContext('2d');
     this.shadowImgEl = document.getElementById('ghost-shadow-img');
     this.defaultShadowEl = document.getElementById('ghost-default-shadow');
     this.eyesImgEl = document.getElementById('ghost-eyes-img');
@@ -15,6 +17,8 @@ export class GhostEngine {
     this.customEyes = [];
     this.profileMediaCache = {}; // profileId -> { kind, url } | null
     this.activeClipKind = null;
+    this.playbackSpeed = 1.0;
+    this._gifLoopToken = 0;
     this.currentShadowImg = null;
     this.currentEyesImg = null;
 
@@ -46,10 +50,22 @@ export class GhostEngine {
     delete this.profileMediaCache[profileId];
   }
 
+  setPlaybackSpeed(speed) {
+    const spd = Math.max(0.25, Math.min(3, Number(speed) || 1));
+    this.playbackSpeed = spd;
+    document.documentElement.style.setProperty('--ghost-speed', String(spd));
+    if (this.clipVideoEl) {
+      this.clipVideoEl.playbackRate = spd;
+    }
+  }
+
   async applyProfile(profile) {
     this.activeProfile = profile || null;
     if (profile?.maxLungeScale) {
       document.documentElement.style.setProperty('--lunge-scale', String(profile.maxLungeScale));
+    }
+    if (profile?.playbackSpeed) {
+      this.setPlaybackSpeed(profile.playbackSpeed);
     }
 
     if (profile?.id) {
@@ -94,25 +110,90 @@ export class GhostEngine {
     this.currentEyesImg = null;
 
     if (media.kind === 'video') {
+      this._stopGifLoop();
+      this.gifCanvasEl?.classList.add('hidden');
       this.shadowImgEl.classList.add('hidden');
       this.currentShadowImg = null;
       if (this.clipVideoEl.src !== media.url) {
         this.clipVideoEl.src = media.url;
       }
+      this.clipVideoEl.playbackRate = this.playbackSpeed;
       this.clipVideoEl.classList.remove('hidden');
       this.clipVideoEl.play().catch(() => {});
     } else {
       this.clipVideoEl.classList.add('hidden');
       this.clipVideoEl.pause();
-      this.shadowImgEl.src = media.url;
-      this.shadowImgEl.classList.remove('hidden');
-      this.currentShadowImg = new Image();
-      this.currentShadowImg.src = media.url;
+      if (this._isGifUrl(media.url) && 'ImageDecoder' in window && this.gifCanvasEl) {
+        this.shadowImgEl.classList.add('hidden');
+        this.currentShadowImg = null;
+        this.gifCanvasEl.classList.remove('hidden');
+        this._startGifDecoderLoop(media.url);
+      } else {
+        this._stopGifLoop();
+        this.gifCanvasEl?.classList.add('hidden');
+        this.shadowImgEl.src = media.url;
+        this.shadowImgEl.classList.remove('hidden');
+        this.currentShadowImg = new Image();
+        this.currentShadowImg.src = media.url;
+      }
+    }
+  }
+
+  _isGifUrl(url) {
+    return /\.gif(\?|$)/i.test(url) || url.startsWith('data:image/gif');
+  }
+
+  _stopGifLoop() {
+    this._gifLoopToken += 1;
+  }
+
+  async _startGifDecoderLoop(url) {
+    const token = ++this._gifLoopToken;
+    try {
+      const res = await fetch(url);
+      const decoder = new window.ImageDecoder({ data: res.body, type: 'image/gif' });
+      await decoder.tracks.ready;
+      const track = decoder.tracks.selectedTrack;
+      const frameCount = track.frameCount || 1;
+      let idx = 0;
+
+      const step = async () => {
+        if (token !== this._gifLoopToken) {
+          decoder.close();
+          return;
+        }
+        const result = await decoder.decode({ frameIndex: idx });
+        const frame = result.image;
+        if (this.gifCanvasEl && this.gifCtx) {
+          if (this.gifCanvasEl.width !== frame.displayWidth) {
+            this.gifCanvasEl.width = frame.displayWidth;
+            this.gifCanvasEl.height = frame.displayHeight;
+          }
+          this.gifCtx.clearRect(0, 0, this.gifCanvasEl.width, this.gifCanvasEl.height);
+          this.gifCtx.drawImage(frame, 0, 0);
+        }
+        const rawDurMs = Math.max(20, (frame.duration || 100000) / 1000);
+        frame.close();
+        idx = (idx + 1) % frameCount;
+        const scaledDelay = Math.max(16, rawDurMs / (this.playbackSpeed || 1));
+        setTimeout(step, scaledDelay);
+      };
+      step();
+    } catch {
+      if (token === this._gifLoopToken) {
+        this.gifCanvasEl?.classList.add('hidden');
+        this.shadowImgEl.src = url;
+        this.shadowImgEl.classList.remove('hidden');
+        this.currentShadowImg = new Image();
+        this.currentShadowImg.src = url;
+      }
     }
   }
 
   _clearCustomClip() {
     this.activeClipKind = null;
+    this._stopGifLoop();
+    this.gifCanvasEl?.classList.add('hidden');
     this.clipVideoEl.classList.add('hidden');
     this.clipVideoEl.pause();
   }
@@ -285,6 +366,10 @@ export class GhostEngine {
       xPct: this.xPct,
       yPct: this.yPct,
       videoEl: this.activeClipKind === 'video' ? this.clipVideoEl : null,
+      gifCanvas:
+        this.gifCanvasEl && !this.gifCanvasEl.classList.contains('hidden')
+          ? this.gifCanvasEl
+          : null,
       shadowImg: this.currentShadowImg,
       eyesImg: this.currentEyesImg,
       showShadow: this.showDefaultShadow,

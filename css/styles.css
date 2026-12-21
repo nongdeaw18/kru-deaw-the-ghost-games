@@ -10,6 +10,7 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --lunge-scale: 1.8;
+  --ghost-speed: 1;
 }
 
 * {
@@ -490,20 +491,20 @@ button {
 }
 
 .ghost-entity.motion-fade {
-  animation: ghostFadeIn 1.6s ease-out forwards;
+  animation: ghostFadeIn calc(1.6s / var(--ghost-speed)) ease-out forwards;
 }
 
 .ghost-entity.motion-float {
-  animation: ghostFloat 2.8s ease-in-out infinite;
+  animation: ghostFloat calc(2.8s / var(--ghost-speed)) ease-in-out infinite;
 }
 
 .ghost-entity.motion-flicker {
-  animation: ghostFlickerBody 1.4s steps(2, end) infinite;
+  animation: ghostFlickerBody calc(1.4s / var(--ghost-speed)) steps(2, end) infinite;
 }
 
 /* 4-Direction + Fade Lunge Animations (clamped inside viewport) */
 .ghost-entity.lunge-fade {
-  animation: lungeFade 1.2s ease-in-out forwards;
+  animation: lungeFade calc(1.2s / var(--ghost-speed)) ease-in-out forwards;
 }
 .ghost-entity.lunge-center {
   animation: lungeCenter 0.68s cubic-bezier(0.18, 0.89, 0.32, 1.12) forwards;

@@ -149,6 +149,8 @@ export class CameraLuminance {
 
       if (ghostRenderInfo.videoEl && ghostRenderInfo.videoEl.readyState >= 2) {
         ctx.drawImage(ghostRenderInfo.videoEl, gx - 90, gy - 115, 180, 230);
+      } else if (ghostRenderInfo.gifCanvas) {
+        ctx.drawImage(ghostRenderInfo.gifCanvas, gx - 90, gy - 115, 180, 230);
       } else if (ghostRenderInfo.shadowImg && (ghostRenderInfo.hasCustomClip || ghostRenderInfo.showShadow !== false)) {
         ctx.drawImage(ghostRenderInfo.shadowImg, gx - 85, gy - 110, 170, 220);
       } else if (!ghostRenderInfo.hasCustomClip && ghostRenderInfo.showShadow !== false) {

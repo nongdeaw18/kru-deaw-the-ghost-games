@@ -56,6 +56,7 @@ export const DEFAULT_SETTINGS = {
   },
   lungeChance: 45, // percentage 0-100
   maxLungeScale: 1.8, // 1.2 - 2.4
+  playbackSpeed: 1.0, // 0.25 - 3.0 GIF/video/animation speed
   darkThreshold: 25, // 0-255 strict darkness threshold
   spawnDelayMinutes: 0, // minutes after game start before ghost can appear (0 = 1.5s warmup)
   idleMotion: 'fade', // 'fade' | 'pulse' | 'float' | 'flicker'
@@ -121,6 +122,7 @@ export function loadSettings() {
 export function saveSettings(settings) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   document.documentElement.style.setProperty('--lunge-scale', String(settings.maxLungeScale));
+  document.documentElement.style.setProperty('--ghost-speed', String(settings.playbackSpeed || 1));
 }
 
 export function loadFirebaseConfig() {

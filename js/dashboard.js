@@ -360,6 +360,18 @@ export class DashboardController {
       this._persistSettings();
     });
 
+    const speedEl = document.getElementById('range-ghost-speed');
+    speedEl.addEventListener('input', () => {
+      const spd = Number(speedEl.value);
+      this.settings.playbackSpeed = spd;
+      const list = this.settings.ghostProfiles || [];
+      const p = list.find((g) => g.id === this.settings.selectedGhostId) || list[0];
+      if (p) p.playbackSpeed = spd;
+      this.ghostEngine.setPlaybackSpeed(spd);
+      document.getElementById('val-ghost-speed').textContent = `${spd}x`;
+      this._persistSettings();
+    });
+
     const darkEl = document.getElementById('range-dark-threshold');
     darkEl.addEventListener('input', () => {
       this.settings.darkThreshold = Number(darkEl.value);
@@ -525,6 +537,9 @@ export class DashboardController {
     document.getElementById('val-lunge-chance').textContent = `${p.lungeChance ?? 45}%`;
     document.getElementById('range-lunge-scale').value = p.maxLungeScale ?? 1.8;
     document.getElementById('val-lunge-scale').textContent = `${p.maxLungeScale ?? 1.8}x`;
+    const spd = p.playbackSpeed ?? this.settings.playbackSpeed ?? 1;
+    document.getElementById('range-ghost-speed').value = spd;
+    document.getElementById('val-ghost-speed').textContent = `${spd}x`;
     this._syncSelectedGhostMediaUI(p.id);
   }
 
