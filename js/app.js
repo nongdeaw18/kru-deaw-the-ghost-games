@@ -148,6 +148,8 @@ class PhantomLensApp {
   startSoloMode() {
     this.soloScore = 0;
     this.soloSpawnedAt = 0;
+    this.ghostEngine.hide(true);
+    sensorManager.startLightSensor();
     const board = loadLocalScoreBoard();
     this.showScreen('camera');
     document.getElementById('hud-mode-badge').textContent = 'SOLO';
@@ -204,9 +206,19 @@ class PhantomLensApp {
     }
 
     const thresh = this.settings.darkThreshold || 40;
-    const isDarkEnough = analysis.minLum <= thresh && analysis.avgLum <= thresh * 2.1;
+    const cameraDark = analysis.minLum <= thresh && analysis.avgLum <= thresh * 2.1;
+    const sensorDark =
+      !sensorManager.hasLightSensor ||
+      sensorManager.lux === null ||
+      sensorManager.lux <= 25;
+    const isDarkEnough = cameraDark && sensorDark;
+
     if (!isDarkEnough) {
-      warnEl.textContent = 'มีแสงสว่างมากเกินไป — ผีจะออกมาเฉพาะที่มืดหรือแสงน้อยเท่านั้น';
+      const luxHint =
+        sensorManager.hasLightSensor && sensorManager.lux !== null
+          ? ` (เซนเซอร์วัดแสง: ${Math.round(sensorManager.lux)} lux)`
+          : '';
+      warnEl.textContent = `มีแสงสว่างมากเกินไป${luxHint} — ต้องอยู่ในที่มืดถึงจะเห็นผี`;
       warnEl.classList.remove('hidden');
       lockRing.classList.remove('locked');
       this.soloSpawnedAt = 0;
@@ -275,6 +287,8 @@ class PhantomLensApp {
 
     document.getElementById('btn-cam-exit').addEventListener('click', async () => {
       this._stopCameraAnalysisLoop();
+      this.ghostEngine.hide(true);
+      sensorManager.stopLightSensor();
       this.camera.stop();
       if (this.selectedMode === 'multi') {
         await firebaseService.leaveRoom();
@@ -596,6 +610,8 @@ class PhantomLensApp {
 
   // ==================== HUNTER HUD & BLIND ZONE ====================
   _setupHunterHUD(room) {
+    this.ghostEngine.hide(true);
+    sensorManager.startLightSensor();
     document.getElementById('hud-mode-badge').textContent = 'ผู้ล่า';
     document.getElementById('hud-timer').classList.remove('hidden');
     document.getElementById('hud-quota').classList.remove('hidden');

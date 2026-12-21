@@ -6,6 +6,9 @@ class SensorManager {
     this.heading = 0; // degrees 0-360
     this.watchId = null;
     this.gpsError = null;
+    this.lux = null;
+    this.hasLightSensor = false;
+    this._lightSensor = null;
     this.onUpdate = null;
     this._orientationHandler = this._handleOrientation.bind(this);
   }
@@ -68,8 +71,51 @@ class SensorManager {
       navigator.geolocation.clearWatch(this.watchId);
       this.watchId = null;
     }
+    this.stopLightSensor();
     window.removeEventListener('deviceorientationabsolute', this._orientationHandler, true);
     window.removeEventListener('deviceorientation', this._orientationHandler, true);
+  }
+
+  startLightSensor(onLux) {
+    this.stopLightSensor();
+    if (!('AmbientLightSensor' in window)) {
+      this.hasLightSensor = false;
+      this.lux = null;
+      return false;
+    }
+
+    try {
+      const sensor = new window.AmbientLightSensor({ frequency: 2 });
+      sensor.addEventListener('reading', () => {
+        this.hasLightSensor = true;
+        this.lux = sensor.illuminance;
+        if (onLux) onLux(this.lux);
+      });
+      sensor.addEventListener('error', () => {
+        this.hasLightSensor = false;
+        this.lux = null;
+      });
+      sensor.start();
+      this._lightSensor = sensor;
+      return true;
+    } catch {
+      this.hasLightSensor = false;
+      this.lux = null;
+      return false;
+    }
+  }
+
+  stopLightSensor() {
+    if (this._lightSensor) {
+      try {
+        this._lightSensor.stop();
+      } catch {
+        // Ignore stop errors
+      }
+      this._lightSensor = null;
+    }
+    this.hasLightSensor = false;
+    this.lux = null;
   }
 
   _handleOrientation(e) {
