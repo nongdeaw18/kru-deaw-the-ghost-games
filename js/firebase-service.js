@@ -1,4 +1,4 @@
-import { loadFirebaseConfig } from './config.js';
+import { loadAssetsManifest, loadFirebaseConfig } from './config.js';
 
 const FB_APP_URL = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 const FB_DB_URL = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
@@ -45,7 +45,13 @@ class FirebaseService {
   }
 
   async init() {
-    const cfg = loadFirebaseConfig();
+    let cfg = loadFirebaseConfig();
+    if (!cfg || !cfg.apiKey || !cfg.databaseURL) {
+      const manifest = await loadAssetsManifest();
+      if (manifest?.firebase?.apiKey && manifest?.firebase?.databaseURL) {
+        cfg = manifest.firebase;
+      }
+    }
     if (!cfg || !cfg.apiKey || !cfg.databaseURL) {
       throw new Error('ยังไม่ได้ตั้งค่า Firebase Config (เข้าไปตั้งค่าได้ที่ไอคอนรูปเฟืองหน้าแรก)');
     }

@@ -59,6 +59,8 @@ export const DEFAULT_SETTINGS = {
   darkThreshold: 25, // 0-255 strict darkness threshold
   spawnDelayMinutes: 0, // minutes after game start before ghost can appear (0 = 1.5s warmup)
   idleMotion: 'fade', // 'fade' | 'pulse' | 'float' | 'flicker'
+  showDefaultShadow: true,
+  showDefaultEyes: true,
   selectedGhostId: 'ghost_1',
   ghostProfiles: [
     {

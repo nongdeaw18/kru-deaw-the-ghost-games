@@ -304,6 +304,26 @@ export class DashboardController {
       });
     });
 
+    const chkShadow = document.getElementById('chk-show-shadow');
+    chkShadow.addEventListener('change', () => {
+      this.settings.showDefaultShadow = chkShadow.checked;
+      this.ghostEngine.setAppearanceToggles(
+        this.settings.showDefaultShadow,
+        this.settings.showDefaultEyes
+      );
+      this._persistSettings();
+    });
+
+    const chkEyes = document.getElementById('chk-show-eyes');
+    chkEyes.addEventListener('change', () => {
+      this.settings.showDefaultEyes = chkEyes.checked;
+      this.ghostEngine.setAppearanceToggles(
+        this.settings.showDefaultShadow,
+        this.settings.showDefaultEyes
+      );
+      this._persistSettings();
+    });
+
     const dirMap = {
       'chk-lunge-fade': 'fade',
       'chk-lunge-center': 'center',
@@ -428,6 +448,9 @@ export class DashboardController {
       document.getElementById(`vol-${k}`).value = v;
       document.getElementById(`val-vol-${k}`).textContent = `${Math.round(v * 100)}%`;
     }
+
+    document.getElementById('chk-show-shadow').checked = this.settings.showDefaultShadow !== false;
+    document.getElementById('chk-show-eyes').checked = this.settings.showDefaultEyes !== false;
 
     document.getElementById('chk-lunge-fade').checked = Boolean(this.settings.lungeDirections.fade);
     document.getElementById('chk-lunge-center').checked = Boolean(this.settings.lungeDirections.center);

@@ -16,6 +16,10 @@ class PhantomLensApp {
     this.activeScreen = 'intro';
     this.camera = new CameraLuminance(document.getElementById('camera-video'));
     this.ghostEngine = new GhostEngine();
+    this.ghostEngine.setAppearanceToggles(
+      this.settings.showDefaultShadow,
+      this.settings.showDefaultEyes
+    );
 
     this.loopId = null;
     this.lastFrameTime = 0;

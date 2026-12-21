@@ -25,6 +25,19 @@ export class GhostEngine {
     this.isLunging = false;
     this.lastLungeAt = 0;
     this.activeProfile = null;
+    this.showDefaultShadow = true;
+    this.showDefaultEyes = true;
+  }
+
+  setAppearanceToggles(showShadow, showEyes) {
+    this.showDefaultShadow = showShadow !== false;
+    this.showDefaultEyes = showEyes !== false;
+    if (!this.activeClipKind) {
+      this.defaultShadowEl.classList.toggle('hidden', !this.showDefaultShadow || Boolean(this.currentShadowImg));
+      this.shadowImgEl.classList.toggle('hidden', !this.showDefaultShadow || !this.currentShadowImg);
+      this.defaultEyesEl.classList.toggle('hidden', !this.showDefaultEyes || Boolean(this.currentEyesImg));
+      this.eyesImgEl.classList.toggle('hidden', !this.showDefaultEyes || !this.currentEyesImg);
+    }
   }
 
   async invalidateProfileCache(profileId) {
@@ -123,13 +136,13 @@ export class GhostEngine {
           : Math.floor(Math.random() * this.customShadows.length);
       const src = this.customShadows[idx];
       this.shadowImgEl.src = src;
-      this.shadowImgEl.classList.remove('hidden');
+      this.shadowImgEl.classList.toggle('hidden', !this.showDefaultShadow);
       this.defaultShadowEl.classList.add('hidden');
       this.currentShadowImg = new Image();
       this.currentShadowImg.src = src;
     } else {
       this.shadowImgEl.classList.add('hidden');
-      this.defaultShadowEl.classList.remove('hidden');
+      this.defaultShadowEl.classList.toggle('hidden', !this.showDefaultShadow);
       this.currentShadowImg = null;
     }
 
@@ -140,13 +153,13 @@ export class GhostEngine {
           : Math.floor(Math.random() * this.customEyes.length);
       const src = this.customEyes[idx];
       this.eyesImgEl.src = src;
-      this.eyesImgEl.classList.remove('hidden');
+      this.eyesImgEl.classList.toggle('hidden', !this.showDefaultEyes);
       this.defaultEyesEl.classList.add('hidden');
       this.currentEyesImg = new Image();
       this.currentEyesImg.src = src;
     } else {
       this.eyesImgEl.classList.add('hidden');
-      this.defaultEyesEl.classList.remove('hidden');
+      this.defaultEyesEl.classList.toggle('hidden', !this.showDefaultEyes);
       this.currentEyesImg = null;
     }
   }
@@ -274,6 +287,8 @@ export class GhostEngine {
       videoEl: this.activeClipKind === 'video' ? this.clipVideoEl : null,
       shadowImg: this.currentShadowImg,
       eyesImg: this.currentEyesImg,
+      showShadow: this.showDefaultShadow,
+      showEyes: this.showDefaultEyes,
       hasCustomClip: Boolean(this.activeClipKind),
     };
   }

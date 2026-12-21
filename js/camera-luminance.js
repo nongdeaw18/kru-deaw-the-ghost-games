@@ -149,9 +149,9 @@ export class CameraLuminance {
 
       if (ghostRenderInfo.videoEl && ghostRenderInfo.videoEl.readyState >= 2) {
         ctx.drawImage(ghostRenderInfo.videoEl, gx - 90, gy - 115, 180, 230);
-      } else if (ghostRenderInfo.shadowImg) {
+      } else if (ghostRenderInfo.shadowImg && (ghostRenderInfo.hasCustomClip || ghostRenderInfo.showShadow !== false)) {
         ctx.drawImage(ghostRenderInfo.shadowImg, gx - 85, gy - 110, 170, 220);
-      } else {
+      } else if (!ghostRenderInfo.hasCustomClip && ghostRenderInfo.showShadow !== false) {
         ctx.save();
         ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
         ctx.beginPath();
@@ -160,8 +160,8 @@ export class CameraLuminance {
         ctx.restore();
       }
 
-      // Draw glowing red eyes only when not using a full custom clip/image/video
-      if (!ghostRenderInfo.hasCustomClip) {
+      // Draw glowing red eyes only when enabled and not using a full custom clip/image/video
+      if (!ghostRenderInfo.hasCustomClip && ghostRenderInfo.showEyes !== false) {
         if (ghostRenderInfo.eyesImg) {
           ctx.drawImage(ghostRenderInfo.eyesImg, gx - 42, gy - 44, 84, 42);
         } else {
