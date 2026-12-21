@@ -9,6 +9,12 @@ import {
 } from './config.js';
 import { audioEngine } from './audio-engine.js';
 import { firebaseService } from './firebase-service.js';
+import {
+  loadGitHubToken,
+  saveGitHubToken,
+  updateManifestOnGitHub,
+  uploadBlobToGitHub,
+} from './github-sync.js';
 
 export class DashboardController {
   constructor({ settings, ghostEngine, onSettingsChanged, onFirebaseUpdated, showToast }) {
@@ -93,6 +99,13 @@ export class DashboardController {
   }
 
   _bindMediaUploads() {
+    document.getElementById('btn-save-gh-token').addEventListener('click', () => {
+      const val = document.getElementById('input-gh-token').value;
+      saveGitHubToken(val);
+      this._syncGitHubTokenStatus();
+      this.showToast(val.trim() ? 'บันทึก GitHub Token แล้ว' : 'ล้าง GitHub Token แล้ว');
+    });
+
     const bindAudioUpload = (id, key, statusId) => {
       document.getElementById(id).addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
@@ -101,7 +114,24 @@ export class DashboardController {
         await saveMediaItem(`audio_${key}`, buf);
         await audioEngine.reloadCustomBuffers();
         document.getElementById(statusId).textContent = `อัปโหลดแล้ว: ${file.name}`;
-        this.showToast(`บันทึกเสียง ${file.name} แล้ว`);
+
+        if (loadGitHubToken()) {
+          try {
+            this.showToast(`กำลังอัปโหลด ${file.name} ขึ้น GitHub...`);
+            const ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
+            const repoPath = `assets/audio/${key}.${ext}`;
+            await uploadBlobToGitHub(repoPath, file, `Upload ${key} audio (${file.name})`);
+            await updateManifestOnGitHub((m) => {
+              if (!m.audio) m.audio = {};
+              m.audio[key] = repoPath;
+            }, `Set ${key} audio in manifest`);
+            this.showToast(`อัปโหลด "${file.name}" ขึ้น GitHub สำเร็จ! (ทุกเครื่องจะได้ยินใน ~1 นาที)`);
+          } catch (err) {
+            this.showToast(`บันทึกในเครื่องแล้ว แต่อัปขึ้น GitHub ไม่สำเร็จ: ${err.message}`);
+          }
+        } else {
+          this.showToast(`บันทึกเสียง ${file.name} ในเครื่องนี้แล้ว`);
+        }
       });
     };
 
@@ -234,7 +264,23 @@ export class DashboardController {
       });
       await this.ghostEngine.invalidateProfileCache(p.id);
       await this._syncSelectedGhostMediaUI(p.id);
-      this.showToast(`อัปโหลด${kind === 'video' ? 'คลิปวิดีโอ' : 'รูป/GIF'} สำหรับ "${p.name}" แล้ว`);
+      if (loadGitHubToken()) {
+        try {
+          this.showToast(`กำลังอัปโหลดไฟล์ของ "${p.name}" ขึ้น GitHub...`);
+          const ext = (file.name.split('.').pop() || (kind === 'video' ? 'mp4' : 'png')).toLowerCase();
+          const repoPath = `assets/ghosts/${p.id}.${ext}`;
+          await uploadBlobToGitHub(repoPath, file, `Upload ghost media for ${p.name}`);
+          await updateManifestOnGitHub((m) => {
+            if (!m.ghosts) m.ghosts = {};
+            m.ghosts[p.id] = { type: kind, src: repoPath };
+          }, `Set ghost media for ${p.id} in manifest`);
+          this.showToast(`อัปโหลด "${p.name}" ขึ้น GitHub สำเร็จ! (ทุกเครื่องจะเห็นใน ~1 นาที)`);
+        } catch (err) {
+          this.showToast(`บันทึกในเครื่องแล้ว แต่อัปขึ้น GitHub ไม่สำเร็จ: ${err.message}`);
+        }
+      } else {
+        this.showToast(`อัปโหลด${kind === 'video' ? 'คลิปวิดีโอ' : 'รูป/GIF'} สำหรับ "${p.name}" ในเครื่องนี้แล้ว`);
+      }
       ghostMediaInput.value = '';
     });
 
@@ -416,8 +462,17 @@ export class DashboardController {
     document.getElementById('input-firebase-config').value = fbCfg ? JSON.stringify(fbCfg, null, 2) : '';
 
     await this._syncMediaStatus();
+    this._syncGitHubTokenStatus();
     this._syncGhostProfilesDropdown();
     this._syncSelectedGhostUI();
+  }
+
+  _syncGitHubTokenStatus() {
+    const token = loadGitHubToken();
+    document.getElementById('input-gh-token').value = token;
+    document.getElementById('status-gh-token').textContent = token
+      ? 'เชื่อมต่อแล้ว (อัปโหลดขึ้น GitHub อัตโนมัติ)'
+      : 'ยังไม่ตั้ง Token';
   }
 
   _syncGhostProfilesDropdown() {
