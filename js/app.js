@@ -153,6 +153,7 @@ class PhantomLensApp {
     this.gameStartedAt = Date.now();
     this.darkDwellMs = 0;
     this.ghostEngine.hide(true);
+    audioEngine.setLightBlocked(true);
     sensorManager.startLightSensor();
     const board = loadLocalScoreBoard();
     this.showScreen('camera');
@@ -249,6 +250,7 @@ class PhantomLensApp {
       lockRing.classList.remove('locked');
       this.soloSpawnedAt = 0;
       this.ghostEngine.hide(true);
+      audioEngine.setLightBlocked(true);
       return;
     }
 
@@ -259,9 +261,11 @@ class PhantomLensApp {
     if (elapsedSinceStart < requiredDelayMs || this.darkDwellMs < 900) {
       warnEl.classList.add('hidden');
       this.ghostEngine.hide(true);
+      audioEngine.setLightBlocked(true);
       return;
     }
 
+    audioEngine.setLightBlocked(false);
     warnEl.classList.add('hidden');
 
     // In Hunter multi mode, only manifest ghost if within Blind Zone (or <= 10m)
@@ -324,6 +328,8 @@ class PhantomLensApp {
     document.getElementById('btn-cam-exit').addEventListener('click', async () => {
       this._stopCameraAnalysisLoop();
       this.ghostEngine.hide(true);
+      audioEngine.stopAll();
+      audioEngine.setLightBlocked(false);
       sensorManager.stopLightSensor();
       this.camera.stop();
       if (this.selectedMode === 'multi') {
@@ -649,6 +655,7 @@ class PhantomLensApp {
     this.gameStartedAt = Date.now();
     this.darkDwellMs = 0;
     this.ghostEngine.hide(true);
+    audioEngine.setLightBlocked(true);
     sensorManager.startLightSensor();
     document.getElementById('hud-mode-badge').textContent = 'ผู้ล่า';
     document.getElementById('hud-timer').classList.remove('hidden');

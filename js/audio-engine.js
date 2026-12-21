@@ -4,7 +4,10 @@ class AudioEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.lightGateGain = null;
     this.muted = false;
+    this.lightBlocked = false;
+    this.activeSources = new Set();
     this.settings = null;
     this.customBuffers = {
       whisper: null,
@@ -26,6 +29,10 @@ class AudioEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : 1;
       this.masterGain.connect(this.ctx.destination);
+
+      this.lightGateGain = this.ctx.createGain();
+      this.lightGateGain.gain.value = this.lightBlocked ? 0 : 1;
+      this.lightGateGain.connect(this.masterGain);
     }
     if (this.ctx.state === 'suspended') {
       await this.ctx.resume();
@@ -43,6 +50,38 @@ class AudioEngine {
 
   isMuted() {
     return this.muted;
+  }
+
+  setLightBlocked(blocked) {
+    const next = Boolean(blocked);
+    if (this.lightBlocked === next) return;
+    this.lightBlocked = next;
+    if (this.lightGateGain && this.ctx) {
+      this.lightGateGain.gain.setTargetAtTime(next ? 0 : 1, this.ctx.currentTime, 0.02);
+    }
+    if (next) {
+      this.stopAll();
+    }
+  }
+
+  stopAll() {
+    for (const src of this.activeSources) {
+      try {
+        src.stop();
+        src.disconnect();
+      } catch {
+        // Ignore already stopped sources
+      }
+    }
+    this.activeSources.clear();
+  }
+
+  _trackSource(node) {
+    this.activeSources.add(node);
+    node.onended = () => {
+      this.activeSources.delete(node);
+    };
+    return node;
   }
 
   async reloadCustomBuffers() {
@@ -71,15 +110,15 @@ class AudioEngine {
       const panner = this.ctx.createStereoPanner();
       panner.pan.value = clampedPan;
       gain.connect(panner);
-      panner.connect(this.masterGain);
+      panner.connect(this.lightGateGain);
     } else {
-      gain.connect(this.masterGain);
+      gain.connect(this.lightGateGain);
     }
     return gain;
   }
 
   _playCustomBuffer(buffer, pan, volume) {
-    const src = this.ctx.createBufferSource();
+    const src = this._trackSource(this.ctx.createBufferSource());
     src.buffer = buffer;
     const gain = this._createPannedGain(pan, volume);
     src.connect(gain);
@@ -88,7 +127,7 @@ class AudioEngine {
   }
 
   playWhisper(pan = 0) {
-    if (!this.ctx) return;
+    if (!this.ctx || this.lightBlocked) return;
     const now = performance.now();
     if (now - this.lastWhisperAt < 1800) return;
     this.lastWhisperAt = now;
@@ -111,7 +150,7 @@ class AudioEngine {
       data[i] = (Math.random() * 2 - 1) * 0.45;
     }
 
-    const src = this.ctx.createBufferSource();
+    const src = this._trackSource(this.ctx.createBufferSource());
     src.buffer = noiseBuf;
 
     const filter = this.ctx.createBiquadFilter();
@@ -133,7 +172,7 @@ class AudioEngine {
   }
 
   playStatic(pan = 0, intensity = 0.5) {
-    if (!this.ctx) return;
+    if (!this.ctx || this.lightBlocked) return;
     const now = performance.now();
     if (now - this.lastStaticAt < 900) return;
     this.lastStaticAt = now;
@@ -154,7 +193,7 @@ class AudioEngine {
     for (let i = 0; i < len; i++) {
       ch[i] = Math.random() > 0.72 ? (Math.random() * 2 - 1) * 0.7 : (Math.random() * 2 - 1) * 0.12;
     }
-    const src = this.ctx.createBufferSource();
+    const src = this._trackSource(this.ctx.createBufferSource());
     src.buffer = buf;
 
     const hp = this.ctx.createBiquadFilter();
@@ -171,7 +210,7 @@ class AudioEngine {
   }
 
   playGhostLaugh(pan = 0) {
-    if (!this.ctx) return;
+    if (!this.ctx || this.lightBlocked) return;
     const vol = this.settings?.volumes?.laugh ?? 0.9;
     if (vol <= 0.01) return;
 
@@ -185,7 +224,7 @@ class AudioEngine {
     const notes = [690, 620, 560, 500, 440];
     notes.forEach((freq, idx) => {
       const start = t + idx * 0.19;
-      const osc = this.ctx.createOscillator();
+      const osc = this._trackSource(this.ctx.createOscillator());
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, start);
       osc.frequency.exponentialRampToValueAtTime(freq * 0.84, start + 0.16);
@@ -208,7 +247,7 @@ class AudioEngine {
   }
 
   playShutter() {
-    if (!this.ctx) return;
+    if (!this.ctx || this.lightBlocked) return;
     const vol = this.settings?.volumes?.sfx ?? 0.85;
     if (vol <= 0.01) return;
 
@@ -220,7 +259,7 @@ class AudioEngine {
     for (let i = 0; i < len; i++) {
       ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
     }
-    const src = this.ctx.createBufferSource();
+    const src = this._trackSource(this.ctx.createBufferSource());
     src.buffer = buf;
 
     const bp = this.ctx.createBiquadFilter();
@@ -246,6 +285,7 @@ class AudioEngine {
 
   async testPan(category, pan) {
     await this.unlock();
+    this.setLightBlocked(false);
     if (category === 'whisper') {
       this.lastWhisperAt = 0;
       this.playWhisper(pan);
