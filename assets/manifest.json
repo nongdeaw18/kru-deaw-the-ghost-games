@@ -1,6 +1,6 @@
 {
   "audio": {
-    "whisper": "",
+    "whisper": "assets/audio/whisper.mp3",
     "laugh": "",
     "static": ""
   },
