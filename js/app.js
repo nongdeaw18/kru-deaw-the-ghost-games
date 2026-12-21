@@ -55,25 +55,12 @@ class PhantomLensApp {
     this._bindModals();
     this._updateFirebasePill();
     this._refreshLocalScoreUI();
-    this._initPortraitEnforcement();
   }
 
   _refreshLocalScoreUI() {
     const board = loadLocalScoreBoard();
     document.getElementById('intro-total-score').textContent = board.totalScore;
     document.getElementById('intro-total-ghosts').textContent = board.ghostsCaught;
-  }
-
-  _initPortraitEnforcement() {
-    const overlay = document.getElementById('portrait-lock-overlay');
-    const check = () => {
-      const isMobileLandscape =
-        window.innerWidth > window.innerHeight && window.innerHeight < 560;
-      overlay.classList.toggle('hidden', !isMobileLandscape);
-    };
-    window.addEventListener('resize', check);
-    window.addEventListener('orientationchange', check);
-    check();
   }
 
   showScreen(name) {
@@ -125,9 +112,6 @@ class PhantomLensApp {
       try {
         await audioEngine.unlock();
         await this.ghostEngine.reloadCustomSprites();
-        if (screen.orientation?.lock) {
-          screen.orientation.lock('portrait').catch(() => {});
-        }
 
         if (this.selectedMode === 'solo') {
           await this.camera.start();
