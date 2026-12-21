@@ -78,6 +78,17 @@ export class GhostEngine {
     this.isLunging = false;
     this.visible = false;
     this.darkHoldMs = 0;
+    this.entityEl.classList.remove(
+      'motion-fade',
+      'motion-float',
+      'motion-flicker',
+      'lunge-fade',
+      'lunge-center',
+      'lunge-left',
+      'lunge-right',
+      'lunge-top',
+      'lunge-bottom'
+    );
     this.entityEl.classList.add('hidden');
   }
 
