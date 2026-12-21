@@ -19,6 +19,26 @@
 2. ไปที่ **Settings → Pages** เลือก Branch `main` (โฟลเดอร์ `/root`) แล้วกด Save
 3. เปิดลิงก์ HTTPS บนมือถือ (จำเป็นสำหรับสิทธิ์กล้องและ GPS)
 
+## วิธีใส่รูป คลิปผี และเสียงให้ "ทุกเครื่อง" เห็นและได้ยินเหมือนกัน
+1. นำไฟล์เสียง (`.mp3` / `.wav`) ใส่ในโฟลเดอร์ `assets/audio/` และไฟล์รูป/GIF/วิดีโอผี (`.png` / `.gif` / `.mp4`) ใส่ในโฟลเดอร์ `assets/ghosts/`
+2. แก้ไขไฟล์ `assets/manifest.json` เพื่อระบุชื่อไฟล์ เช่น:
+```json
+{
+  "audio": {
+    "whisper": "assets/audio/whisper.mp3",
+    "laugh": "assets/audio/laugh.mp3",
+    "static": "assets/audio/static.mp3"
+  },
+  "shadows": ["assets/ghosts/shadow1.png"],
+  "eyes": ["assets/ghosts/eyes1.png"],
+  "ghosts": {
+    "ghost_1": { "type": "image", "src": "assets/ghosts/ghost1.gif" },
+    "ghost_2": { "type": "video", "src": "assets/ghosts/ghost2.mp4" }
+  }
+}
+```
+3. อัปโหลด (Commit & Push) ขึ้น GitHub — ทุกเครื่องที่เปิดลิงก์ GitHub Pages จะโหลดไฟล์ชุดเดียวกันทันที
+
 ## วิธีตั้งค่า Firebase Realtime Database (Spark Plan ฟรี)
 1. สร้างโปรเจกต์บน [Firebase Console](https://console.firebase.google.com/) และเปิดใช้ **Realtime Database** (โหมด Test หรือตั้ง Rules ให้เข้าถึง `rooms`)
 2. คัดลอก `firebaseConfig` JSON มาวางในหน้า **แดชบอร์ดตั้งค่า (รูปเฟืองหน้าแรก) → แท็บ โหมดเพื่อน & Firebase** แล้วกดบันทึก

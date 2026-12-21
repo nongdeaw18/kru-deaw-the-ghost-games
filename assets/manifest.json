@@ -1,0 +1,19 @@
+{
+  "audio": {
+    "whisper": "",
+    "laugh": "",
+    "static": ""
+  },
+  "shadows": [],
+  "eyes": [],
+  "ghosts": {
+    "ghost_1": {
+      "type": "image",
+      "src": ""
+    },
+    "ghost_2": {
+      "type": "image",
+      "src": ""
+    }
+  }
+}

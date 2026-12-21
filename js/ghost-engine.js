@@ -1,4 +1,4 @@
-import { loadMediaItem } from './config.js';
+import { loadAssetsManifest, loadMediaItem } from './config.js';
 import { audioEngine } from './audio-engine.js';
 
 export class GhostEngine {
@@ -42,8 +42,25 @@ export class GhostEngine {
     if (profile?.id) {
       if (!(profile.id in this.profileMediaCache)) {
         const item = await loadMediaItem(`ghost_media_${profile.id}`);
-        this.profileMediaCache[profile.id] =
-          item && item.blob ? { kind: item.kind, url: URL.createObjectURL(item.blob) } : null;
+        if (item && item.blob) {
+          this.profileMediaCache[profile.id] = {
+            kind: item.kind,
+            url: URL.createObjectURL(item.blob),
+          };
+        } else {
+          const manifest = await loadAssetsManifest();
+          const shared = manifest?.ghosts?.[profile.id];
+          if (shared && shared.src) {
+            const isVideo =
+              shared.type === 'video' || /\.(mp4|webm|mov)$/i.test(shared.src);
+            this.profileMediaCache[profile.id] = {
+              kind: isVideo ? 'video' : 'image',
+              url: shared.src,
+            };
+          } else {
+            this.profileMediaCache[profile.id] = null;
+          }
+        }
       }
       const media = this.profileMediaCache[profile.id];
       if (media) {
@@ -88,10 +105,13 @@ export class GhostEngine {
   }
 
   async reloadCustomSprites() {
-    const shadows = (await loadMediaItem('img_shadows')) || [];
-    const eyes = (await loadMediaItem('img_eyes')) || [];
-    this.customShadows = shadows;
-    this.customEyes = eyes;
+    const manifest = await loadAssetsManifest();
+    const localShadows = await loadMediaItem('img_shadows');
+    const localEyes = await loadMediaItem('img_eyes');
+    this.customShadows =
+      localShadows && localShadows.length > 0 ? localShadows : manifest?.shadows || [];
+    this.customEyes =
+      localEyes && localEyes.length > 0 ? localEyes : manifest?.eyes || [];
     this.pickRandomVariant();
   }
 

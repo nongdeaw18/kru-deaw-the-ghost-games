@@ -1,4 +1,4 @@
-import { loadMediaItem } from './config.js';
+import { loadAssetsManifest, loadMediaItem } from './config.js';
 
 class AudioEngine {
   constructor() {
@@ -87,15 +87,25 @@ class AudioEngine {
 
   async reloadCustomBuffers() {
     if (!this.ctx) return;
+    const manifest = await loadAssetsManifest();
     for (const key of ['whisper', 'laugh', 'static']) {
       try {
         const arrBuf = await loadMediaItem(`audio_${key}`);
         if (arrBuf) {
           // slice(0) because decodeAudioData detaches the buffer
           this.customBuffers[key] = await this.ctx.decodeAudioData(arrBuf.slice(0));
-        } else {
-          this.customBuffers[key] = null;
+          continue;
         }
+        const sharedPath = manifest?.audio?.[key];
+        if (sharedPath) {
+          const res = await fetch(sharedPath);
+          if (res.ok) {
+            const sharedBuf = await res.arrayBuffer();
+            this.customBuffers[key] = await this.ctx.decodeAudioData(sharedBuf);
+            continue;
+          }
+        }
+        this.customBuffers[key] = null;
       } catch {
         this.customBuffers[key] = null;
       }

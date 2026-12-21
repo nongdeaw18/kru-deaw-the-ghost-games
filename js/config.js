@@ -182,3 +182,16 @@ export async function clearAllMedia() {
     tx.onerror = () => reject(tx.error);
   });
 }
+
+let _manifestCache = null;
+export async function loadAssetsManifest() {
+  if (_manifestCache) return _manifestCache;
+  try {
+    const res = await fetch('./assets/manifest.json', { cache: 'no-cache' });
+    if (!res.ok) return null;
+    _manifestCache = await res.json();
+    return _manifestCache;
+  } catch {
+    return null;
+  }
+}
